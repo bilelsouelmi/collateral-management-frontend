@@ -1,0 +1,75 @@
+<!-- src/app/layout/navbar/navbar.component.html -->
+<mat-toolbar color="primary" class="navbar">
+  <div class="navbar-content">
+    <!-- Left Section -->
+    <div class="navbar-left">
+      <button 
+        mat-icon-button 
+        (click)="onMenuToggle()"
+        matTooltip="Toggle Menu"
+        class="menu-toggle-btn">
+        <mat-icon>menu</mat-icon>
+      </button>
+
+      <div class="app-title" routerLink="/dashboard">
+        <mat-icon class="app-icon">account_balance</mat-icon>
+        <span class="title-text">Collateral Manager</span>
+      </div>
+    </div>
+
+    <!-- Right Section -->
+    <div class="navbar-right">
+      <!-- Alert Notifications -->
+      <app-alert-notification-badge></app-alert-notification-badge>
+
+      <!-- User Menu -->
+      <button 
+        mat-button 
+        [matMenuTriggerFor]="userMenu" 
+        class="user-menu-trigger">
+        <div class="user-button-content">
+          <div class="user-avatar">
+            {{ getUserInitials() }}
+          </div>
+          <div class="user-info" *ngIf="currentUser">
+            <span class="user-name">{{ currentUser.firstName }} {{ currentUser.lastName }}</span>
+            <span class="user-role">{{ currentUser.role?.name }}</span>
+          </div>
+          <mat-icon class="dropdown-icon">arrow_drop_down</mat-icon>
+        </div>
+      </button>
+
+      <!-- User Dropdown Menu -->
+      <mat-menu #userMenu="matMenu" class="user-dropdown-menu" xPosition="before">
+        <div class="menu-header" *ngIf="currentUser">
+          <div class="user-avatar-large">
+            {{ getUserInitials() }}
+          </div>
+          <div class="menu-user-info">
+            <div class="menu-user-name">{{ currentUser.firstName }} {{ currentUser.lastName }}</div>
+            <div class="menu-user-email">{{ currentUser.email }}</div>
+          </div>
+        </div>
+        
+        <mat-divider></mat-divider>
+        
+        <button mat-menu-item (click)="onProfile()">
+          <mat-icon>person</mat-icon>
+          <span>Profile</span>
+        </button>
+        
+        <button mat-menu-item (click)="onSettings()">
+          <mat-icon>settings</mat-icon>
+          <span>Settings</span>
+        </button>
+        
+        <mat-divider></mat-divider>
+        
+        <button mat-menu-item (click)="onLogout()" class="logout-menu-item">
+          <mat-icon color="warn">logout</mat-icon>
+          <span>Logout</span>
+        </button>
+      </mat-menu>
+    </div>
+  </div>
+</mat-toolbar>

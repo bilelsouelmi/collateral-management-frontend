@@ -1,0 +1,73 @@
+.alert-notification-badge {
+  position: relative;
+  display: inline-block;
+}
+
+.notification-button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: none;
+  background: transparent;
+  color: #6b7280;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.notification-button:hover {
+  background-color: #f3f4f6;
+  color: #374151;
+}
+
+.notification-button .material-icons {
+  font-size: 1.5rem;
+}
+
+.badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #dc2626;
+  color: white;
+  border-radius: 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0 0.25rem;
+  animation: pulse 2s infinite;
+}
+
+.badge.high-count {
+  font-size: 0.625rem;
+  min-width: 1.5rem;
+  height: 1.25rem;
+}
+
+.badge-empty {
+  display: none;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+}
+
+/* Dark mode support */
+@media (prefers-color-scheme: dark) {
+  .notification-button {
+    color: #d1d5db;
+  }
+  
+  .notification-button:hover {
+    background-color: #374151;
+    color: #f9fafb;
+  }
+}

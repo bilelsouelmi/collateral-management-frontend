@@ -1,0 +1,376 @@
+<!-- src/app/features/reports/reports-statistics/reports-statistics.component.html -->
+<div class="statistics-container">
+  <div class="header">
+    <div class="header-content">
+      <button class="btn-back" (click)="goToReports()">
+        <i class="icon-arrow-left"></i>
+      </button>
+      <div class="header-title">
+        <i class="icon-bar-chart header-icon"></i>
+        <h1>Reports Analytics</h1>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-outline" (click)="onRefresh()" [disabled]="loading">
+        <i class="icon-refresh-cw"></i> Refresh
+      </button>
+      <button class="btn btn-primary" (click)="goToGenerate()">
+        <i class="icon-plus"></i> Generate Report
+      </button>
+    </div>
+  </div>
+
+  <!-- Error Message -->
+  <div class="alert alert-error" *ngIf="error">
+    <i class="icon-alert-circle"></i>
+    {{ error }}
+  </div>
+
+  <!-- Loading State -->
+  <div class="loading-container" *ngIf="loading">
+    <div class="spinner"></div>
+    <p>Loading analytics...</p>
+  </div>
+
+  <!-- Statistics Content -->
+  <div class="statistics-content" *ngIf="statistics && !loading">
+    
+    <!-- Overview Cards -->
+    <div class="overview-section">
+      <div class="overview-grid">
+        
+        <!-- Total Reports Card -->
+        <div class="stat-card total-reports">
+          <div class="card-icon">
+            <i class="icon-file-text"></i>
+          </div>
+          <div class="card-content">
+            <div class="card-label">Total Reports</div>
+            <div class="card-value">{{ formatNumber(statistics.totalReports) }}</div>
+            <div class="card-subtext">All time</div>
+          </div>
+        </div>
+
+        <!-- Generated Reports Card -->
+        <div class="stat-card generated-reports">
+          <div class="card-icon">
+            <i class="icon-check-circle"></i>
+          </div>
+          <div class="card-content">
+            <div class="card-label">Generated</div>
+            <div class="card-value">{{ formatNumber(statistics.generatedReports) }}</div>
+            <div class="card-subtext">{{ formatPercentage(getSuccessRate()) }} success rate</div>
+          </div>
+        </div>
+
+        <!-- Pending Reports Card -->
+        <div class="stat-card pending-reports">
+          <div class="card-icon">
+            <i class="icon-clock"></i>
+          </div>
+          <div class="card-content">
+            <div class="card-label">Pending</div>
+            <div class="card-value">{{ formatNumber(statistics.pendingReports) }}</div>
+            <div class="card-subtext">In queue</div>
+          </div>
+        </div>
+
+        <!-- System Health Card -->
+        <div class="stat-card system-health" [class]="getSystemStatusClass()">
+          <div class="card-icon">
+            <i [class]="getSystemStatusIcon()"></i>
+          </div>
+          <div class="card-content">
+            <div class="card-label">System Health</div>
+            <div class="card-value">{{ getSystemStatus() }}</div>
+            <div class="card-subtext">{{ formatPercentage(statistics.systemLoadPercentage) }} load</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Time-based Statistics -->
+    <div class="time-stats-section">
+      <div class="time-stats-card">
+        <div class="card-header">
+          <h2>
+            <i class="icon-calendar"></i>
+            Generation Activity
+          </h2>
+        </div>
+        <div class="time-stats-grid">
+          
+          <div class="time-stat-item" *ngFor="let item of generationTrendData">
+            <div class="time-stat-icon">
+              <i [class]="item.icon"></i>
+            </div>
+            <div class="time-stat-content">
+              <div class="time-stat-label">{{ item.name }}</div>
+              <div class="time-stat-value">{{ formatNumber(item.value) }}</div>
+            </div>
+          </div>
+
+          <div class="time-stat-item">
+            <div class="time-stat-icon">
+              <i class="icon-clock"></i>
+            </div>
+            <div class="time-stat-content">
+              <div class="time-stat-label">Peak Hour</div>
+              <div class="time-stat-value">{{ getPeakGenerationHour() }}</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="charts-section">
+      
+      <!-- Reports by Type Chart -->
+      <div class="chart-card">
+        <div class="card-header">
+          <h2>
+            <i class="icon-pie-chart"></i>
+            Reports by Type
+          </h2>
+        </div>
+        <div class="chart-container">
+          <div class="chart-placeholder" *ngIf="reportsByTypeChartData.length === 0">
+            <i class="icon-pie-chart"></i>
+            <p>No data available</p>
+          </div>
+          <div class="simple-chart" *ngIf="reportsByTypeChartData.length > 0">
+            <div class="chart-item" *ngFor="let item of reportsByTypeChartData.slice(0, 6)">
+              <div class="chart-label">{{ item.name }}</div>
+              <div class="chart-bar">
+                <div class="chart-fill" [style.width.%]="item.percentage"></div>
+              </div>
+              <div class="chart-value">{{ item.value }}</div>
+            </div>
+            <div class="chart-total" *ngIf="reportsByTypeChartData.length > 6">
+              +{{ reportsByTypeChartData.length - 6 }} more types
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reports by Status Chart -->
+      <div class="chart-card">
+        <div class="card-header">
+          <h2>
+            <i class="icon-activity"></i>
+            Reports by Status
+          </h2>
+        </div>
+        <div class="chart-container">
+          <div class="chart-placeholder" *ngIf="reportsByStatusChartData.length === 0">
+            <i class="icon-activity"></i>
+            <p>No data available</p>
+          </div>
+          <div class="simple-chart" *ngIf="reportsByStatusChartData.length > 0">
+            <div class="chart-item" *ngFor="let item of reportsByStatusChartData">
+              <div class="chart-label">{{ item.name }}</div>
+              <div class="chart-bar">
+                <div class="chart-fill" [style.width.%]="item.percentage"></div>
+              </div>
+              <div class="chart-value">{{ item.value }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Performance Metrics -->
+    <div class="performance-section">
+      <div class="performance-card">
+        <div class="card-header">
+          <h2>
+            <i class="icon-zap"></i>
+            Performance Metrics
+          </h2>
+        </div>
+        <div class="performance-grid">
+          
+          <div class="performance-metric">
+            <div class="metric-icon">
+              <i class="icon-clock"></i>
+            </div>
+            <div class="metric-content">
+              <div class="metric-label">Avg Generation Time</div>
+              <div class="metric-value">{{ formatDuration(statistics.averageGenerationTimeMinutes) }}</div>
+            </div>
+          </div>
+
+          <div class="performance-metric">
+            <div class="metric-icon">
+              <i class="icon-database"></i>
+            </div>
+            <div class="metric-content">
+              <div class="metric-label">Storage Usage</div>
+              <div class="metric-value">{{ formatStorageUsage() }}</div>
+            </div>
+          </div>
+
+          <div class="performance-metric">
+            <div class="metric-icon">
+              <i class="icon-check-circle"></i>
+            </div>
+            <div class="metric-content">
+              <div class="metric-label">Success Rate</div>
+              <div class="metric-value">{{ formatPercentage(getSuccessRate()) }}</div>
+            </div>
+          </div>
+
+          <div class="performance-metric">
+            <div class="metric-icon">
+              <i class="icon-x-circle"></i>
+            </div>
+            <div class="metric-content">
+              <div class="metric-label">Failure Rate</div>
+              <div class="metric-value">{{ formatPercentage(getFailureRate()) }}</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- User Statistics -->
+    <div class="user-stats-section">
+      <div class="user-stats-card">
+        <div class="card-header">
+          <h2>
+            <i class="icon-users"></i>
+            User Activity
+          </h2>
+        </div>
+        <div class="user-stats-grid">
+          
+          <div class="user-stat">
+            <div class="user-stat-icon">
+              <i class="icon-user"></i>
+            </div>
+            <div class="user-stat-content">
+              <div class="user-stat-label">Total Users with Reports</div>
+              <div class="user-stat-value">{{ formatNumber(statistics.totalUsersWithReports) }}</div>
+            </div>
+          </div>
+
+          <div class="user-stat">
+            <div class="user-stat-icon">
+              <i class="icon-star"></i>
+            </div>
+            <div class="user-stat-content">
+              <div class="user-stat-label">Most Active User</div>
+              <div class="user-stat-value">{{ getMostActiveUserDisplayName() }}</div>
+            </div>
+          </div>
+
+          <div class="user-stat">
+            <div class="user-stat-icon">
+              <i class="icon-bar-chart-2"></i>
+            </div>
+            <div class="user-stat-content">
+              <div class="user-stat-label">Avg Reports per User</div>
+              <div class="user-stat-value">{{ statistics.averageReportsPerUser.toFixed(1) }}</div>
+            </div>
+          </div>
+
+          <div class="user-stat">
+            <div class="user-stat-icon">
+              <i class="icon-trending-up"></i>
+            </div>
+            <div class="user-stat-content">
+              <div class="user-stat-label">Active Users (30d)</div>
+              <div class="user-stat-value">{{ formatNumber(statistics.activeUsersLast30Days) }}</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Insights & Trends -->
+    <div class="insights-section">
+      <div class="insights-card">
+        <div class="card-header">
+          <h2>
+            <i class="icon-trending-up"></i>
+            Insights & Trends
+          </h2>
+        </div>
+        <div class="insights-grid">
+          
+          <div class="insight-item">
+            <div class="insight-icon">
+              <i class="icon-award"></i>
+            </div>
+            <div class="insight-content">
+              <div class="insight-label">Most Popular Report</div>
+              <div class="insight-value">{{ getMostPopularReportType() }}</div>
+            </div>
+          </div>
+
+          <div class="insight-item">
+            <div class="insight-icon" [class]="getGrowthTrendClass()">
+              <i [class]="getGrowthTrendIcon()"></i>
+            </div>
+            <div class="insight-content">
+              <div class="insight-label">Growth Rate</div>
+              <div class="insight-value">{{ formatPercentage(statistics.growthRate) }}</div>
+            </div>
+          </div>
+
+          <div class="insight-item">
+            <div class="insight-icon">
+              <i class="icon-clock"></i>
+            </div>
+            <div class="insight-content">
+              <div class="insight-label">Last Generated</div>
+              <div class="insight-value">{{ getLastGeneratedText() }}</div>
+            </div>
+          </div>
+
+          <div class="insight-item">
+            <div class="insight-icon">
+              <i class="icon-activity"></i>
+            </div>
+            <div class="insight-content">
+              <div class="insight-label">Generation Rate</div>
+              <div class="insight-value">{{ formatPercentage(statistics.generationRate) }}</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Empty State -->
+  <div class="empty-state" *ngIf="!loading && !statistics">
+    <div class="empty-icon">
+      <i class="icon-bar-chart"></i>
+    </div>
+    <h2>No Statistics Available</h2>
+    <p>Generate some reports to see analytics and insights.</p>
+    <button class="btn btn-primary" (click)="goToGenerate()">
+      <i class="icon-plus"></i> Generate Your First Report
+    </button>
+  </div>
+
+  <!-- No Data State -->
+  <div class="empty-state" *ngIf="!loading && statistics && !hasData()">
+    <div class="empty-icon">
+      <i class="icon-bar-chart"></i>
+    </div>
+    <h2>No Report Data Yet</h2>
+    <p>Generate some reports to see detailed analytics and performance metrics.</p>
+    <button class="btn btn-primary" (click)="goToGenerate()">
+      <i class="icon-plus"></i> Generate Reports
+    </button>
+  </div>
+</div>

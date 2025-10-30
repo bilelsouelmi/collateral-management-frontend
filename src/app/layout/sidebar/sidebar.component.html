@@ -1,0 +1,56 @@
+<!-- src/app/layout/sidebar/sidebar.component.html -->
+<aside class="sidebar" [class.open]="isOpen" [class.mobile]="isMobile">
+  <nav class="sidebar-nav">
+    <mat-nav-list>
+      <a 
+        mat-list-item 
+        *ngFor="let item of getVisibleMenuItems()"
+        [routerLink]="item.route"
+        routerLinkActive="active"
+        [class.active]="isActive(item.route)"
+        [matTooltip]="!isOpen ? item.label : (shouldShowBadge(item) ? getBadgeTooltip(item) : '')"
+        matTooltipPosition="right">
+        
+        <mat-icon 
+          matListItemIcon 
+          [class.has-badge]="shouldShowBadge(item)"
+          [class.reports-icon]="item.route === '/reports'"
+          [class.alerts-icon]="item.route === '/alerts'">
+          {{ item.icon }}
+          <span 
+            *ngIf="shouldShowBadge(item)" 
+            class="badge"
+            [class]="getBadgeClass(item)"
+            [matTooltip]="getBadgeTooltip(item)"
+            matTooltipPosition="above">
+            {{ item.badge }}
+          </span>
+        </mat-icon>
+        
+        <span matListItemTitle class="menu-label">
+          {{ item.label }}
+          <span 
+            *ngIf="shouldShowBadge(item) && isOpen" 
+            class="inline-badge"
+            [class]="getBadgeClass(item)">
+            {{ item.badge }}
+          </span>
+        </span>
+      </a>
+    </mat-nav-list>
+
+    <mat-divider></mat-divider>
+
+    <!-- Additional Actions -->
+    <div class="sidebar-footer">
+      <a 
+        mat-list-item 
+        routerLink="/settings"
+        [matTooltip]="!isOpen ? 'Settings' : ''"
+        matTooltipPosition="right">
+        <mat-icon matListItemIcon>settings</mat-icon>
+        <span matListItemTitle class="menu-label">Settings</span>
+      </a>
+    </div>
+  </nav>
+</aside>

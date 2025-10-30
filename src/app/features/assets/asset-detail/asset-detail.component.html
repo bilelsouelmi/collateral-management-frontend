@@ -1,0 +1,290 @@
+<div class="asset-detail-container">
+  <!-- Header -->
+  <div class="detail-header">
+    <div class="header-content">
+      <button class="back-button" [routerLink]="['/assets']">
+        <i class="icon-arrow-left"></i>
+      </button>
+      <div>
+        <h1>{{ asset?.name || 'Asset Details' }}</h1>
+        <p class="subtitle">{{ asset?.assetId }}</p>
+      </div>
+    </div>
+    <div class="header-actions" *ngIf="asset">
+      <button 
+        class="btn btn-secondary" 
+        [routerLink]="['/assets/edit', asset.id]"
+      >
+        <i class="icon-edit"></i> Edit
+      </button>
+      <button 
+        class="btn btn-danger" 
+        (click)="deleteAsset()"
+      >
+        <i class="icon-trash"></i> Delete
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div class="loading-container" *ngIf="loading">
+    <div class="loading-spinner"></div>
+    <p>Loading asset details...</p>
+  </div>
+
+  <!-- Error State -->
+  <div class="error-container" *ngIf="error && !loading">
+    <div class="error-message">
+      <i class="icon-error"></i>
+      <h3>Failed to load asset</h3>
+      <p>{{ error }}</p>
+      <button class="btn btn-primary" (click)="loadAsset()">Retry</button>
+    </div>
+  </div>
+
+  <!-- Asset Details -->
+  <div class="detail-content" *ngIf="asset && !loading && !error">
+    <!-- Status and Quick Info -->
+    <div class="status-banner" [class]="'status-' + asset.status.toLowerCase()">
+      <div class="status-info">
+        <span class="status-badge">{{ getStatusLabel(asset.status) }}</span>
+        <span class="eligible-badge" *ngIf="asset.isEligible">✓ Eligible</span>
+        <span class="maturity-warning" *ngIf="asset.nearMaturity">
+          ⚠ Nearing Maturity ({{ asset.daysToMaturity }} days)
+        </span>
+      </div>
+      <div class="quick-stats">
+        <div class="stat-item">
+          <span class="stat-label">Market Value</span>
+          <span class="stat-value">{{ asset.marketValue | currency:asset.currency:'symbol':'1.2-2' }}</span>
+        </div>
+        <div class="stat-item" *ngIf="asset.adjustedValue !== asset.marketValue">
+          <span class="stat-label">Adjusted Value</span>
+          <span class="stat-value">{{ asset.adjustedValue | currency:asset.currency:'symbol':'1.2-2' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="detail-cards">
+      <!-- Basic Information Card -->
+      <div class="detail-card">
+        <h2>Basic Information</h2>
+        <div class="card-grid">
+          <div class="info-item">
+            <span class="label">Asset ID</span>
+            <span class="value">{{ asset.assetId }}</span>
+          </div>
+          <div class="info-item">
+            <span class="label">Asset Name</span>
+            <span class="value">{{ asset.name }}</span>
+          </div>
+          <div class="info-item">
+            <span class="label">Asset Type</span>
+            <span class="value">
+              <span class="type-badge" [class]="'type-' + asset.type.toLowerCase()">
+                {{ getAssetTypeLabel(asset.type) }}
+              </span>
+            </span>
+          </div>
+          <div class="info-item">
+            <span class="label">Status</span>
+            <span class="value">
+              <span class="status-badge" [class]="'status-' + asset.status.toLowerCase()">
+                {{ getStatusLabel(asset.status) }}
+              </span>
+            </span>
+          </div>
+          <div class="info-item">
+            <span class="label">Created At</span>
+            <span class="value">{{ asset.createdAt | date:'medium' }}</span>
+          </div>
+          <div class="info-item">
+            <span class="label">Last Updated</span>
+            <span class="value">{{ asset.lastModifiedAt | date:'medium' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Financial Information Card -->
+      <div class="detail-card">
+        <h2>Financial Information</h2>
+        <div class="card-grid">
+          <div class="info-item">
+            <span class="label">Market Value</span>
+            <span class="value highlight">{{ asset.marketValue | currency:asset.currency:'symbol':'1.2-2' }}</span>
+          </div>
+          <div class="info-item">
+            <span class="label">Currency</span>
+            <span class="value">{{ asset.currency }}</span>
+          </div>
+          <div class="info-item" *ngIf="asset.haircut">
+            <span class="label">Haircut</span>
+            <span class="value">{{ (asset.haircut * 100) | number:'1.2-2' }}%</span>
+          </div>
+          <div class="info-item" *ngIf="asset.adjustedValue">
+            <span class="label">Adjusted Value</span>
+            <span class="value highlight">{{ asset.adjustedValue | currency:asset.currency:'symbol':'1.2-2' }}</span>
+          </div>
+        </div>
+
+        <!-- Value Breakdown -->
+        <div class="value-breakdown" *ngIf="asset.haircut && asset.haircut > 0">
+          <h3>Value Calculation</h3>
+          <div class="breakdown-item">
+            <span class="breakdown-label">Market Value:</span>
+            <span class="breakdown-value">{{ asset.marketValue | currency:asset.currency:'symbol':'1.2-2' }}</span>
+          </div>
+          <div class="breakdown-item">
+            <span class="breakdown-label">Haircut ({{ (asset.haircut * 100) | number:'1.2-2' }}%):</span>
+            <span class="breakdown-value negative">-{{ getHaircutAmount() | currency:asset.currency:'symbol':'1.2-2' }}</span>
+          </div>
+          <div class="breakdown-item total">
+            <span class="breakdown-label">Adjusted Value:</span>
+            <span class="breakdown-value">{{ asset.adjustedValue | currency:asset.currency:'symbol':'1.2-2' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Portfolio Information Card -->
+      <div class="detail-card" *ngIf="asset.portfolio">
+        <h2>Portfolio Assignment</h2>
+        <div class="card-grid">
+          <div class="info-item">
+            <span class="label">Portfolio</span>
+            <span class="value">
+              <a [routerLink]="['/portfolio/view', asset.portfolio.id]" class="portfolio-link">
+                {{ asset.portfolio.name }}
+              </a>
+            </span>
+          </div>
+          <div class="info-item">
+            <span class="label">Portfolio Type</span>
+            <span class="value">{{ asset.portfolio.type }}</span>
+          </div>
+        </div>
+        <div class="portfolio-actions">
+          <button class="btn btn-secondary" (click)="unassignPortfolio()">
+            Unassign from Portfolio
+          </button>
+          <button class="btn btn-primary" [routerLink]="['/portfolio/view', asset.portfolio.id]">
+            View Portfolio Details
+          </button>
+        </div>
+      </div>
+
+      <!-- No Portfolio Card -->
+      <div class="detail-card" *ngIf="!asset.portfolio">
+        <h2>Portfolio Assignment</h2>
+        <div class="no-portfolio">
+          <p>This asset is not currently assigned to any portfolio.</p>
+          <button class="btn btn-primary" (click)="showAssignPortfolioModal = true">
+            Assign to Portfolio
+          </button>
+        </div>
+      </div>
+
+      <!-- Risk & Compliance Card -->
+      <div class="detail-card">
+        <h2>Risk & Compliance</h2>
+        <div class="card-grid">
+          <div class="info-item">
+            <span class="label">Eligible for Pledging</span>
+            <span class="value">
+              <span class="badge" [class]="asset.isEligible ? 'badge-success' : 'badge-danger'">
+                {{ asset.isEligible ? 'Yes' : 'No' }}
+              </span>
+            </span>
+          </div>
+          <div class="info-item">
+            <span class="label">Available for Pledging</span>
+            <span class="value">
+              <span class="badge" [class]="asset.availableForPledging ? 'badge-success' : 'badge-warning'">
+                {{ asset.availableForPledging ? 'Yes' : 'No' }}
+              </span>
+            </span>
+          </div>
+          <div class="info-item" *ngIf="asset.dueDate">
+            <span class="label">Maturity Date</span>
+            <span class="value">{{ asset.dueDate | date:'medium' }}</span>
+          </div>
+          <div class="info-item" *ngIf="asset.daysToMaturity !== undefined">
+            <span class="label">Days to Maturity</span>
+            <span class="value" [class.warning]="asset.nearMaturity">
+              {{ asset.daysToMaturity }} days
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Actions Card -->
+      <div class="detail-card actions-card">
+        <h2>Quick Actions</h2>
+        <div class="action-buttons">
+          <button class="btn btn-secondary" (click)="updateValue()">
+            <i class="icon-refresh"></i> Update Market Value
+          </button>
+          <button class="btn btn-secondary" [routerLink]="['/assets/edit', asset.id]">
+            <i class="icon-edit"></i> Edit Asset
+          </button>
+          <button class="btn btn-warning" (click)="changeStatus()">
+            <i class="icon-status"></i> Change Status
+          </button>
+          <button class="btn btn-danger" (click)="deleteAsset()">
+            <i class="icon-trash"></i> Delete Asset
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal" *ngIf="showDeleteModal" (click)="closeDeleteModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Confirm Delete</h3>
+      <button class="modal-close" (click)="closeDeleteModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <p>Are you sure you want to delete this asset?</p>
+      <p><strong>{{ asset?.name }}</strong> ({{ asset?.assetId }})</p>
+      <p class="warning">This action cannot be undone.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" (click)="closeDeleteModal()">Cancel</button>
+      <button class="btn btn-danger" (click)="confirmDelete()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- Update Value Modal -->
+<div class="modal" *ngIf="showUpdateValueModal" (click)="closeUpdateValueModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Update Market Value</h3>
+      <button class="modal-close" (click)="closeUpdateValueModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label for="newValue">New Market Value</label>
+        <div class="input-group">
+          <input
+            type="number"
+            id="newValue"
+            [(ngModel)]="newMarketValue"
+            class="form-control"
+            placeholder="Enter new value"
+            step="0.01"
+            min="0"
+          />
+          <span class="currency-display">{{ asset?.currency }}</span>
+        </div>
+        <p class="current-value">Current value: {{ asset?.marketValue | currency:asset?.currency:'symbol':'1.2-2' }}</p>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" (click)="closeUpdateValueModal()">Cancel</button>
+      <button class="btn btn-primary" (click)="confirmUpdateValue()">Update Value</button>
+    </div>
+  </div>
+</div>

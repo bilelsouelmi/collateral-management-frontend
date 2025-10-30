@@ -1,0 +1,297 @@
+<!-- src/app/features/settings/settings.component.html -->
+<div class="settings-container">
+  <!-- Loading Spinner -->
+  <div *ngIf="loading && !preferences" class="loading-container">
+    <mat-spinner></mat-spinner>
+    <p>Loading settings...</p>
+  </div>
+
+  <!-- Settings Content -->
+  <div *ngIf="!loading || preferences" class="settings-content">
+    
+    <!-- Header -->
+    <div class="settings-header">
+      <div class="header-info">
+        <h1 class="page-title">
+          <mat-icon>settings</mat-icon>
+          Settings
+        </h1>
+        <p class="page-subtitle">Manage your preferences and notifications</p>
+      </div>
+      <div class="header-actions">
+        <button 
+          mat-button 
+          color="warn" 
+          (click)="resetToDefaults()"
+          [disabled]="loading">
+          <mat-icon>restore</mat-icon>
+          Reset to Defaults
+        </button>
+      </div>
+    </div>
+
+    <form [formGroup]="settingsForm" class="settings-form">
+      
+      <!-- Notifications Card -->
+      <mat-card class="settings-card">
+        <mat-card-header>
+          <mat-card-title>
+            <mat-icon>notifications</mat-icon>
+            Notifications
+          </mat-card-title>
+          <mat-card-subtitle>
+            Choose which notifications you want to receive
+          </mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          <div class="settings-group">
+            
+            <div class="setting-item">
+              <div class="setting-info">
+                <label>Email Notifications</label>
+                <p>Receive important updates via email</p>
+              </div>
+              <mat-slide-toggle formControlName="emailNotifications" color="primary"></mat-slide-toggle>
+            </div>
+
+            <mat-divider></mat-divider>
+
+            <div class="setting-item">
+              <div class="setting-info">
+                <label>Alert Notifications</label>
+                <p>Get notified about system alerts</p>
+              </div>
+              <mat-slide-toggle formControlName="alertNotifications" color="primary"></mat-slide-toggle>
+            </div>
+
+            <mat-divider></mat-divider>
+
+            <div class="setting-item">
+              <div class="setting-info">
+                <label>Margin Call Notifications</label>
+                <p>Receive notifications for margin calls</p>
+              </div>
+              <mat-slide-toggle formControlName="marginCallNotifications" color="primary"></mat-slide-toggle>
+            </div>
+
+            <mat-divider></mat-divider>
+
+            <div class="setting-item">
+              <div class="setting-info">
+                <label>Report Notifications</label>
+                <p>Get notified when reports are generated</p>
+              </div>
+              <mat-slide-toggle formControlName="reportNotifications" color="primary"></mat-slide-toggle>
+            </div>
+
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- Display Preferences Card -->
+      <mat-card class="settings-card">
+        <mat-card-header>
+          <mat-card-title>
+            <mat-icon>palette</mat-icon>
+            Display
+          </mat-card-title>
+          <mat-card-subtitle>
+            Customize how information is displayed
+          </mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          <div class="settings-group">
+            
+            <div class="setting-item">
+              <div class="setting-info">
+                <label>Theme</label>
+                <p>Choose your preferred color scheme</p>
+              </div>
+              <mat-form-field appearance="outline" class="setting-select">
+                <mat-select formControlName="theme">
+                  <mat-option *ngFor="let option of themeOptions" [value]="option.value">
+                    {{ option.label }}
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+
+            <mat-divider></mat-divider>
+
+            <div class="setting-item">
+              <div class="setting-info">
+                <label>Language</label>
+                <p>Select your preferred language</p>
+              </div>
+              <mat-form-field appearance="outline" class="setting-select">
+                <mat-select formControlName="language">
+                  <mat-option *ngFor="let option of languageOptions" [value]="option.value">
+                    {{ option.label }}
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+
+            <mat-divider></mat-divider>
+
+            <div class="setting-item">
+              <div class="setting-info">
+                <label>Date Format</label>
+                <p>Choose how dates are displayed</p>
+              </div>
+              <mat-form-field appearance="outline" class="setting-select">
+                <mat-select formControlName="dateFormat">
+                  <mat-option *ngFor="let option of dateFormatOptions" [value]="option.value">
+                    {{ option.label }}
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+
+            <mat-divider></mat-divider>
+
+            <div class="setting-item">
+              <div class="setting-info">
+                <label>Currency</label>
+                <p>Default currency for display</p>
+              </div>
+              <mat-form-field appearance="outline" class="setting-select">
+                <mat-select formControlName="currency">
+                  <mat-option *ngFor="let option of currencyOptions" [value]="option.value">
+                    {{ option.label }}
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- Dashboard Preferences Card -->
+      <mat-card class="settings-card">
+        <mat-card-header>
+          <mat-card-title>
+            <mat-icon>dashboard</mat-icon>
+            Dashboard
+          </mat-card-title>
+          <mat-card-subtitle>
+            Personalize your dashboard experience
+          </mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          <div class="settings-group">
+            
+            <div class="setting-item">
+              <div class="setting-info">
+                <label>Default View</label>
+                <p>Page to show when you log in</p>
+              </div>
+              <mat-form-field appearance="outline" class="setting-select">
+                <mat-select formControlName="defaultView">
+                  <mat-option *ngFor="let option of defaultViewOptions" [value]="option.value">
+                    {{ option.label }}
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+
+            <mat-divider></mat-divider>
+
+            <div class="setting-item">
+              <div class="setting-info">
+                <label>Welcome Message</label>
+                <p>Show welcome message on dashboard</p>
+              </div>
+              <mat-slide-toggle formControlName="showWelcomeMessage" color="primary"></mat-slide-toggle>
+            </div>
+
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- Alert Thresholds Card -->
+      <mat-card class="settings-card">
+        <mat-card-header>
+          <mat-card-title>
+            <mat-icon>warning</mat-icon>
+            Alert Thresholds
+          </mat-card-title>
+          <mat-card-subtitle>
+            Set when you want to be alerted
+          </mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          <div class="settings-group">
+            
+            <div class="setting-item slider-item">
+              <div class="setting-info">
+                <label>Risk Alert Threshold</label>
+                <p>Alert when risk level exceeds this percentage</p>
+              </div>
+              <div class="slider-container">
+                <mat-slider 
+                  min="0" 
+                  max="100" 
+                  step="5" 
+                  discrete
+                  [displayWith]="formatSliderValue">
+                  <input matSliderThumb formControlName="riskAlertThreshold">
+                </mat-slider>
+                <span class="slider-value">{{ settingsForm.get('riskAlertThreshold')?.value }}%</span>
+              </div>
+            </div>
+
+            <mat-divider></mat-divider>
+
+            <div class="setting-item slider-item">
+              <div class="setting-info">
+                <label>Margin Call Threshold</label>
+                <p>Alert when margin call level is reached</p>
+              </div>
+              <div class="slider-container">
+                <mat-slider 
+                  min="0" 
+                  max="100" 
+                  step="5" 
+                  discrete
+                  [displayWith]="formatSliderValue">
+                  <input matSliderThumb formControlName="marginCallThreshold">
+                </mat-slider>
+                <span class="slider-value">{{ settingsForm.get('marginCallThreshold')?.value }}%</span>
+              </div>
+            </div>
+
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- Action Buttons -->
+      <div class="settings-actions">
+        <button 
+          mat-button 
+          (click)="discardChanges()" 
+          [disabled]="loading || !hasChanges">
+          Discard Changes
+        </button>
+        <button 
+          mat-raised-button 
+          color="primary" 
+          (click)="saveSettings()" 
+          [disabled]="loading || !hasChanges">
+          <mat-spinner diameter="20" *ngIf="loading"></mat-spinner>
+          <mat-icon *ngIf="!loading">save</mat-icon>
+          <span *ngIf="!loading">Save Settings</span>
+        </button>
+      </div>
+
+    </form>
+
+    <!-- Changes Indicator -->
+    <div class="changes-indicator" *ngIf="hasChanges && !loading">
+      <mat-icon>info</mat-icon>
+      <span>You have unsaved changes</span>
+    </div>
+
+  </div>
+</div>

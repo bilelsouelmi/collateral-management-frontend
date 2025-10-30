@@ -1,0 +1,311 @@
+/* You can add global styles to this file, and also import other style files */
+
+/* Base Styles */
+html, body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: Roboto, "Helvetica Neue", sans-serif;
+  overflow: hidden;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Roboto, "Helvetica Neue", sans-serif;
+  background-color: #f5f5f5;
+}
+
+/* Remove default margins and paddings */
+h1, h2, h3, h4, h5, h6, p {
+  margin: 0;
+  padding: 0;
+}
+
+/* Smooth Scrolling */
+* {
+  scroll-behavior: smooth;
+}
+
+/* Material Design Card Fixes */
+.mat-mdc-card {
+  box-sizing: border-box;
+}
+
+/* Material Toolbar - Fix icon colors on primary background */
+.mat-toolbar.mat-primary {
+  background-color: #1976d2;
+  color: white;
+}
+
+.mat-toolbar.mat-primary .mat-mdc-icon-button,
+.mat-toolbar.mat-primary .mat-icon,
+.mat-toolbar.mat-primary .mat-mdc-button {
+  color: white !important;
+}
+
+.mat-toolbar.mat-primary .mat-mdc-button .mat-icon {
+  color: white !important;
+}
+
+/* Fix Material Badge Colors */
+.mat-toolbar.mat-primary .mat-badge-content {
+  background-color: #f44336;
+  color: white;
+}
+
+/* Material Menu Styling */
+.mat-mdc-menu-panel {
+  max-width: 320px !important;
+  min-width: 280px !important;
+}
+
+.mat-mdc-menu-content {
+  padding: 0 !important;
+}
+
+/* Material Divider in Menus */
+.mat-mdc-menu-panel .mat-divider {
+  margin: 8px 0;
+}
+
+/* Snackbar Styles */
+.success-snackbar {
+  --mdc-snackbar-container-color: #4caf50 !important;
+  --mat-snack-bar-button-color: white !important;
+}
+
+.success-snackbar .mat-mdc-snack-bar-label {
+  color: white !important;
+}
+
+.error-snackbar {
+  --mdc-snackbar-container-color: #f44336 !important;
+  --mat-snack-bar-button-color: white !important;
+}
+
+.error-snackbar .mat-mdc-snack-bar-label {
+  color: white !important;
+}
+
+/* Remove focus outline on buttons */
+button:focus,
+button:focus-visible {
+  outline: none;
+}
+
+/* Link Styles */
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+/* Material List Item Active State */
+.mat-mdc-list-item.active {
+  background-color: #1976d2 !important;
+  color: white !important;
+}
+
+.mat-mdc-list-item.active .mat-icon {
+  color: white !important;
+}
+
+/* Material Form Field Improvements */
+.mat-mdc-form-field {
+  width: 100%;
+}
+
+/* Material Table Responsive */
+.mat-mdc-table {
+  width: 100%;
+  overflow-x: auto;
+}
+
+/* Material Chip Improvements */
+.mat-mdc-chip {
+  font-size: 12px !important;
+  min-height: 24px !important;
+}
+
+/* Material Card Hover Effect */
+.mat-mdc-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  transition: box-shadow 0.3s ease;
+}
+
+/* Material Progress Spinner */
+.mat-mdc-progress-spinner {
+  margin: 0 auto;
+}
+
+/* Material Tooltip */
+.mat-mdc-tooltip {
+  font-size: 12px;
+}
+
+/* Scrollbar Styling for Webkit Browsers */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #888;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}
+
+/* Utility Classes */
+.text-center {
+  text-align: center;
+}
+
+.text-right {
+  text-align: right;
+}
+
+.text-left {
+  text-align: left;
+}
+
+.full-width {
+  width: 100%;
+}
+
+.flex-center {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.flex-between {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.mt-16 {
+  margin-top: 16px;
+}
+
+.mb-16 {
+  margin-bottom: 16px;
+}
+
+.p-16 {
+  padding: 16px;
+}
+
+/* Animation Classes */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-in {
+  animation: fadeIn 0.3s ease-in;
+}
+
+@keyframes slideInLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.slide-in-left {
+  animation: slideInLeft 0.3s ease-out;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spinning {
+  animation: spin 1s linear infinite;
+}
+
+/* Loading State */
+.loading {
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+/* Disabled State */
+.disabled {
+  opacity: 0.5;
+  pointer-events: none;
+  cursor: not-allowed;
+}
+
+/* Print Styles */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
+
+/* Responsive Typography */
+@media (max-width: 768px) {
+  body {
+    font-size: 14px;
+  }
+  
+  h1 {
+    font-size: 24px;
+  }
+  
+  h2 {
+    font-size: 20px;
+  }
+  
+  h3 {
+    font-size: 18px;
+  }
+}
+
+/* High Contrast Mode Support */
+@media (prefers-contrast: high) {
+  * {
+    border-color: currentColor !important;
+  }
+}
+
+/* Reduced Motion Support */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Dark Mode Support (Optional - for future) */
+@media (prefers-color-scheme: dark) {
+  /* Add dark mode styles here if needed */
+}

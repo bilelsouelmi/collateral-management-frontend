@@ -1,0 +1,359 @@
+<!-- src/app/features/reports/report-detail/report-detail.component.html -->
+<div class="report-detail-container">
+  <div class="header">
+    <div class="header-content">
+      <button class="btn-back" (click)="goBack()">
+        <i class="icon-arrow-left"></i>
+      </button>
+      <div class="header-title">
+        <i class="icon-file-text header-icon"></i>
+        <h1>Report Details</h1>
+      </div>
+    </div>
+    <div class="header-actions" *ngIf="report && !loading">
+      <button 
+        class="btn btn-outline" 
+        (click)="onRegenerateReport()">
+        <i class="icon-refresh-cw"></i> Regenerate
+      </button>
+      <button 
+        class="btn btn-primary" 
+        (click)="onDownload()"
+        [disabled]="!isDownloadable()">
+        <i class="icon-download"></i> Download
+      </button>
+      <button 
+        class="btn btn-outline btn-danger" 
+        (click)="onDelete()">
+        <i class="icon-trash"></i> Delete
+      </button>
+    </div>
+  </div>
+
+  <!-- Error Message -->
+  <div class="alert alert-error" *ngIf="error">
+    <i class="icon-alert-circle"></i>
+    {{ error }}
+  </div>
+
+  <!-- Loading State -->
+  <div class="loading-container" *ngIf="loading">
+    <div class="spinner"></div>
+    <p>Loading report details...</p>
+  </div>
+
+  <!-- Report Content -->
+  <div class="report-content" *ngIf="report && !loading">
+    
+    <!-- Report Overview -->
+    <div class="overview-section">
+      <div class="overview-card">
+        <div class="report-header">
+          <div class="report-title-section">
+            <div class="report-type-badge" [class]="getTypeClass()">
+              {{ getTypeDisplayName() }}
+            </div>
+            <h2 class="report-name">{{ report.name }}</h2>
+            <p class="report-description" *ngIf="report.description">
+              {{ report.description }}
+            </p>
+          </div>
+          
+          <div class="report-status-section">
+            <div class="status-badge" [class]="getStatusClass()">
+              <i [class]="getStatusIcon()"></i>
+              <span>{{ report.status }}</span>
+            </div>
+            
+            <!-- Progress Bar for In-Progress Reports -->
+            <div class="progress-container" *ngIf="isPendingOrInProgress()">
+              <div class="progress-bar">
+                <div class="progress-fill" [style.width.%]="getProgressPercentage()"></div>
+              </div>
+              <span class="progress-text">{{ getProgressPercentage() }}%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="report-metadata">
+          <div class="metadata-grid">
+            
+            <div class="metadata-item">
+              <div class="metadata-label">Created</div>
+              <div class="metadata-value">
+                {{ formatDate(report.createdAt) }}
+                <small class="relative-time">({{ getRelativeTime(report.createdAt) }})</small>
+              </div>
+            </div>
+
+            <div class="metadata-item" *ngIf="isGenerated()">
+              <div class="metadata-label">Generated</div>
+              <div class="metadata-value">
+                {{ formatDate(report.generatedAt!) }}
+                <small class="relative-time">({{ getRelativeTime(report.generatedAt!) }})</small>
+              </div>
+            </div>
+
+            <div class="metadata-item">
+              <div class="metadata-label">Created by</div>
+              <div class="metadata-value">{{ getCreatedByText() }}</div>
+            </div>
+
+            <div class="metadata-item">
+              <div class="metadata-label">Format</div>
+              <div class="metadata-value">{{ report.format }}</div>
+            </div>
+
+            <div class="metadata-item" *ngIf="isGenerated()">
+              <div class="metadata-label">File Size</div>
+              <div class="metadata-value">{{ formatFileSize() }}</div>
+            </div>
+
+            <div class="metadata-item" *ngIf="report.generationTimeSeconds">
+              <div class="metadata-label">Generation Time</div>
+              <div class="metadata-value">{{ formatDuration() }}</div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Portfolio Information -->
+    <div class="portfolio-section" *ngIf="hasPortfolio()">
+      <div class="portfolio-card">
+        <div class="card-header">
+          <h3>
+            <i class="icon-briefcase"></i>
+            Portfolio Information
+          </h3>
+          <button class="btn btn-small btn-outline" (click)="goToPortfolio()">
+            <i class="icon-external-link"></i> View Portfolio
+          </button>
+        </div>
+        
+        <div class="portfolio-details" *ngIf="portfolio">
+          <div class="portfolio-overview">
+            <div class="portfolio-name">{{ portfolio.name }}</div>
+            <div class="portfolio-type">{{ portfolio.type }}</div>
+          </div>
+          
+          <div class="portfolio-stats">
+            <div class="stat">
+              <div class="stat-label">Total Value</div>
+              <div class="stat-value">{{ portfolio.totalValue | currency }}</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Total Margin</div>
+              <div class="stat-value">{{ portfolio.totalMargin | currency }}</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Assets</div>
+              <div class="stat-value">{{ portfolio.assetCount }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="portfolio-loading" *ngIf="!portfolio">
+          <i class="icon-briefcase"></i>
+          <span>Loading portfolio information...</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Report Details -->
+    <div class="details-section">
+      <div class="details-grid">
+        
+        <!-- Download Information -->
+        <div class="detail-card download-card">
+          <div class="card-header">
+            <h3>
+              <i class="icon-download"></i>
+              Download Information
+            </h3>
+          </div>
+          
+          <div class="download-details">
+            <div class="download-status">
+              <div class="status-indicator" [class]="isDownloadable() ? 'available' : 'unavailable'">
+                <i [class]="isDownloadable() ? 'icon-check-circle' : 'icon-x-circle'"></i>
+                <span>{{ isDownloadable() ? 'Ready for Download' : 'Not Available' }}</span>
+              </div>
+            </div>
+
+            <div class="download-info" *ngIf="isGenerated()">
+              <div class="info-item">
+                <span class="info-label">File Name:</span>
+                <span class="info-value">{{ report.fileName || 'N/A' }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">Download Count:</span>
+                <span class="info-value">{{ getDownloadCount() }}</span>
+              </div>
+            </div>
+
+            <div class="download-actions">
+              <button 
+                class="btn btn-primary btn-full" 
+                (click)="onDownload()"
+                [disabled]="!isDownloadable()">
+                <i class="icon-download"></i>
+                {{ isDownloadable() ? 'Download Report' : 'Download Not Available' }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Security Information -->
+        <div class="detail-card security-card">
+          <div class="card-header">
+            <h3>
+              <i class="icon-shield"></i>
+              Security & Compliance
+            </h3>
+          </div>
+          
+          <div class="security-details">
+            <div class="security-item">
+              <div class="security-indicator" [class]="containsSensitiveData() ? 'sensitive' : 'normal'">
+                <i [class]="containsSensitiveData() ? 'icon-eye-off' : 'icon-eye'"></i>
+                <div class="security-text">
+                  <div class="security-label">Data Classification</div>
+                  <div class="security-value">
+                    {{ containsSensitiveData() ? 'Contains Sensitive Data' : 'Standard Data' }}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="security-item">
+              <div class="security-indicator normal">
+                <i class="icon-lock"></i>
+                <div class="security-text">
+                  <div class="security-label">Access Control</div>
+                  <div class="security-value">User Restricted</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tags & Categories -->
+        <div class="detail-card tags-card" *ngIf="getTags().length > 0">
+          <div class="card-header">
+            <h3>
+              <i class="icon-tag"></i>
+              Tags & Categories
+            </h3>
+          </div>
+          
+          <div class="tags-container">
+            <span class="tag" *ngFor="let tag of getTags()">
+              {{ tag }}
+            </span>
+          </div>
+        </div>
+
+        <!-- System Information -->
+        <div class="detail-card system-card">
+          <div class="card-header">
+            <h3>
+              <i class="icon-settings"></i>
+              System Information
+            </h3>
+          </div>
+          
+          <div class="system-details">
+            <div class="system-item">
+              <span class="system-label">Report ID:</span>
+              <span class="system-value">{{ report.id }}</span>
+            </div>
+            <div class="system-item">
+              <span class="system-label">User ID:</span>
+              <span class="system-value">{{ report.userId }}</span>
+            </div>
+            <div class="system-item" *ngIf="report.portfolioId">
+              <span class="system-label">Portfolio ID:</span>
+              <span class="system-value">{{ report.portfolioId }}</span>
+            </div>
+            <div class="system-item">
+              <span class="system-label">Report Type:</span>
+              <span class="system-value">{{ report.type }}</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Actions Section -->
+    <div class="actions-section">
+      <div class="actions-card">
+        <div class="card-header">
+          <h3>
+            <i class="icon-zap"></i>
+            Quick Actions
+          </h3>
+        </div>
+        
+        <div class="actions-grid">
+          <button 
+            class="action-btn download-action" 
+            (click)="onDownload()"
+            [disabled]="!isDownloadable()">
+            <i class="icon-download"></i>
+            <div class="action-text">
+              <div class="action-title">Download Report</div>
+              <div class="action-description">Save report to your device</div>
+            </div>
+          </button>
+
+          <button 
+            class="action-btn regenerate-action" 
+            (click)="onRegenerateReport()">
+            <i class="icon-refresh-cw"></i>
+            <div class="action-text">
+              <div class="action-title">Regenerate Report</div>
+              <div class="action-description">Create a new version with current data</div>
+            </div>
+          </button>
+
+          <button 
+            class="action-btn portfolio-action" 
+            (click)="goToPortfolio()"
+            [disabled]="!hasPortfolio()">
+            <i class="icon-briefcase"></i>
+            <div class="action-text">
+              <div class="action-title">View Portfolio</div>
+              <div class="action-description">Go to related portfolio</div>
+            </div>
+          </button>
+
+          <button 
+            class="action-btn delete-action" 
+            (click)="onDelete()">
+            <i class="icon-trash"></i>
+            <div class="action-text">
+              <div class="action-title">Delete Report</div>
+              <div class="action-description">Permanently remove this report</div>
+            </div>
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Failed State -->
+  <div class="failed-state" *ngIf="report && isFailed()">
+    <div class="failed-icon">
+      <i class="icon-x-circle"></i>
+    </div>
+    <h2>Report Generation Failed</h2>
+    <p>The report could not be generated due to an error. Please try regenerating it.</p>
+    <button class="btn btn-primary" (click)="onRegenerateReport()">
+      <i class="icon-refresh-cw"></i> Regenerate Report
+    </button>
+  </div>
+</div>

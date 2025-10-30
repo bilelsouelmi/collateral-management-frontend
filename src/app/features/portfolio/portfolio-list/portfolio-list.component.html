@@ -1,0 +1,132 @@
+<div class="portfolio-list-container">
+  <div class="header">
+    <h1>My Portfolios</h1>
+    <button class="btn btn-primary" (click)="createPortfolio()">
+      <i class="icon-plus"></i> Create Portfolio
+    </button>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="summary-cards" *ngIf="portfolios.length > 0">
+    <div class="summary-card">
+      <div class="card-icon total-value">
+        <i class="icon-briefcase"></i>
+      </div>
+      <div class="card-content">
+        <p class="card-label">Total Value</p>
+        <h3 class="card-value">{{ getTotalValue() | currency }}</h3>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="card-icon total-margin">
+        <i class="icon-chart"></i>
+      </div>
+      <div class="card-content">
+        <p class="card-label">Total Margin</p>
+        <h3 class="card-value">{{ getTotalMargin() | currency }}</h3>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="card-icon total-portfolios">
+        <i class="icon-folder"></i>
+      </div>
+      <div class="card-content">
+        <p class="card-label">Portfolios</p>
+        <h3 class="card-value">{{ portfolios.length }}</h3>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="card-icon total-assets">
+        <i class="icon-box"></i>
+      </div>
+      <div class="card-content">
+        <p class="card-label">Total Assets</p>
+        <h3 class="card-value">{{ getTotalAssets() }}</h3>
+      </div>
+    </div>
+  </div>
+
+  <!-- Error Message -->
+  <div class="alert alert-error" *ngIf="error">
+    <i class="icon-alert"></i>
+    {{ error }}
+  </div>
+
+  <!-- Loading State -->
+  <div class="loading-container" *ngIf="loading">
+    <div class="spinner"></div>
+    <p>Loading portfolios...</p>
+  </div>
+
+  <!-- Portfolio Grid -->
+  <div class="portfolios-grid" *ngIf="!loading && portfolios.length > 0">
+    <div class="portfolio-card" *ngFor="let portfolio of portfolios">
+      <div class="portfolio-header">
+        <div class="portfolio-type-badge" [class]="'badge-' + portfolio.type.toLowerCase()">
+          {{ PortfolioTypeLabels[portfolio.type] }}
+        </div>
+        <div class="portfolio-actions">
+          <button class="btn-icon" (click)="editPortfolio(portfolio.id)" title="Edit">
+            <i class="icon-edit"></i>
+          </button>
+          <button class="btn-icon btn-danger" (click)="deletePortfolio(portfolio)" title="Delete">
+            <i class="icon-trash"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="portfolio-body" (click)="viewPortfolio(portfolio.id)">
+        <h3 class="portfolio-name">{{ portfolio.name }}</h3>
+        <p class="portfolio-description" *ngIf="portfolio.description">
+          {{ portfolio.description }}
+        </p>
+
+        <div class="portfolio-stats">
+          <div class="stat">
+            <span class="stat-label">Total Value</span>
+            <span class="stat-value">{{ portfolio.totalValue | currency }}</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Total Margin</span>
+            <span class="stat-value">{{ portfolio.totalMargin | currency }}</span>
+          </div>
+        </div>
+
+        <div class="portfolio-metrics">
+          <div class="metric">
+            <i class="icon-box"></i>
+            <span>{{ portfolio.assetCount }} Assets</span>
+          </div>
+          <div class="metric">
+            <i class="icon-check-circle"></i>
+            <span>{{ portfolio.activeAssetCount }} Active</span>
+          </div>
+        </div>
+
+        <div class="portfolio-change" [class.positive]="portfolio.dailyChange >= 0" [class.negative]="portfolio.dailyChange < 0">
+          <i [class]="portfolio.dailyChange >= 0 ? 'icon-trending-up' : 'icon-trending-down'"></i>
+          <span>{{ portfolio.dailyChange | currency }} ({{ portfolio.dailyChangePercentage | number:'1.2-2' }}%)</span>
+        </div>
+      </div>
+
+      <div class="portfolio-footer">
+        <small>Last modified: {{ portfolio.lastModifiedAt | date:'short' }}</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- Empty State -->
+  <div class="empty-state" *ngIf="!loading && portfolios.length === 0">
+    <div class="empty-icon">
+      <i class="icon-folder"></i>
+    </div>
+    <h2>No Portfolios Yet</h2>
+    <p>Create your first portfolio to start managing your collateral assets.</p>
+    <button class="btn btn-primary" (click)="createPortfolio()">
+      <i class="icon-plus"></i> Create Your First Portfolio
+    </button>
+  </div>
+</div>

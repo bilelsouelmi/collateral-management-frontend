@@ -1,0 +1,278 @@
+<!-- src/app/features/alerts/alerts-list/alerts-list.component.html -->
+<div class="alerts-list-container">
+  <!-- Header -->
+  <div class="alerts-header">
+    <div class="header-content">
+      <h1 class="page-title">
+        <span class="material-icons">notifications</span>
+        Alerts
+        <span class="alert-count" *ngIf="totalAlerts > 0">({{ totalAlerts }})</span>
+      </h1>
+      
+      <div class="header-actions">
+        <button 
+          class="btn btn-outline-primary"
+          (click)="refresh()"
+          [disabled]="loading">
+          <span class="material-icons">refresh</span>
+          Refresh
+        </button>
+        
+        <button 
+          class="btn btn-primary"
+          (click)="markAllAsRead()"
+          [disabled]="loading || filteredAlerts.length === 0"
+          *ngIf="hasUnreadAlerts()">
+          <span class="material-icons">done_all</span>
+          Mark All Read
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters-section">
+    <div class="filters-row">
+      <!-- Search -->
+      <div class="filter-group search-group">
+        <div class="search-input-wrapper">
+          <span class="material-icons search-icon">search</span>
+          <input 
+            type="text"
+            class="form-control search-input"
+            placeholder="Search alerts..."
+            [value]="searchTerm"
+            (input)="onSearchChange($event)">
+        </div>
+      </div>
+
+      <!-- Type Filter -->
+      <div class="filter-group">
+        <label for="typeFilter" class="filter-label">Type</label>
+        <select 
+          id="typeFilter"
+          class="form-select"
+          [value]="selectedType"
+          (change)="onTypeFilterChange($event)">
+          <option value="">All Types</option>
+          <option 
+            *ngFor="let type of alertTypes" 
+            [value]="type">
+            {{ formatTypeDisplay(type) }}
+          </option>
+        </select>
+      </div>
+
+      <!-- Severity Filter -->
+      <div class="filter-group">
+        <label for="severityFilter" class="filter-label">Severity</label>
+        <select 
+          id="severityFilter"
+          class="form-select"
+          [value]="selectedSeverity"
+          (change)="onSeverityFilterChange($event)">
+          <option value="">All Severities</option>
+          <option 
+            *ngFor="let severity of alertSeverities" 
+            [value]="severity">
+            {{ formatSeverityDisplay(severity) }}
+          </option>
+        </select>
+      </div>
+
+      <!-- Unread Filter -->
+      <div class="filter-group">
+        <label class="checkbox-wrapper">
+          <input 
+            type="checkbox"
+            class="form-check-input"
+            [checked]="showUnreadOnly"
+            (change)="toggleUnreadFilter()">
+          <span class="checkmark"></span>
+          Show Unread Only
+        </label>
+      </div>
+
+      <!-- Clear Filters -->
+      <div class="filter-group">
+        <button 
+          class="btn btn-outline-secondary btn-sm"
+          (click)="clearFilters()"
+          [disabled]="!searchTerm && !selectedType && !selectedSeverity && !showUnreadOnly">
+          <span class="material-icons">clear</span>
+          Clear
+        </button>
+      </div>
+    </div>
+
+    <!-- Filter Summary -->
+    <div class="filter-summary" *ngIf="filteredAlerts.length !== alerts.length">
+      Showing {{ filteredAlerts.length }} of {{ alerts.length }} alerts
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div class="loading-container" *ngIf="loading">
+    <div class="loading-spinner">
+      <div class="spinner"></div>
+      <span>Loading alerts...</span>
+    </div>
+  </div>
+
+  <!-- Error State -->
+  <div class="error-container" *ngIf="error && !loading">
+    <div class="error-message">
+      <span class="material-icons">error</span>
+      {{ error }}
+    </div>
+    <button class="btn btn-primary" (click)="loadAlerts()">
+      <span class="material-icons">refresh</span>
+      Try Again
+    </button>
+  </div>
+
+  <!-- Empty State -->
+  <div class="empty-state" *ngIf="!loading && !error && filteredAlerts.length === 0 && alerts.length === 0">
+    <div class="empty-content">
+      <span class="material-icons empty-icon">notifications_none</span>
+      <h3>No Alerts</h3>
+      <p>You don't have any alerts at the moment.</p>
+    </div>
+  </div>
+
+  <!-- No Results State -->
+  <div class="empty-state" *ngIf="!loading && !error && filteredAlerts.length === 0 && alerts.length > 0">
+    <div class="empty-content">
+      <span class="material-icons empty-icon">search_off</span>
+      <h3>No Results Found</h3>
+      <p>No alerts match your current filters.</p>
+      <button class="btn btn-outline-primary" (click)="clearFilters()">
+        Clear Filters
+      </button>
+    </div>
+  </div>
+
+  <!-- Alerts List -->
+  <div class="alerts-list" *ngIf="!loading && !error && filteredAlerts.length > 0">
+    <div 
+      class="alert-card"
+      *ngFor="let alert of getPaginatedAlerts()"
+      [class.unread]="alert.isUnread"
+      [class.critical]="alert.severity === AlertSeverity.CRITICAL"
+      [class.high]="alert.severity === AlertSeverity.HIGH"
+      (click)="viewAlert(alert)">
+      
+      <!-- Alert Header -->
+      <div class="alert-header">
+        <div class="alert-icon-wrapper">
+          <span class="material-icons alert-icon" [class]="getSeverityColor(alert.severity)">
+            {{ getTypeIcon(alert.type) }}
+          </span>
+          <div class="unread-indicator" *ngIf="alert.isUnread"></div>
+        </div>
+
+        <div class="alert-title-section">
+          <h3 class="alert-title">{{ alert.title }}</h3>
+          <div class="alert-meta">
+            <span class="alert-type">{{ alert.typeName }}</span>
+            <span class="separator">•</span>
+            <span class="alert-time">{{ alert.timeAgo }}</span>
+          </div>
+        </div>
+
+        <div class="alert-badges">
+          <span 
+            class="severity-badge"
+            [class]="getSeverityBadgeColor(alert.severity)">
+            {{ alert.severityName }}
+          </span>
+          
+          <span 
+            class="urgent-badge"
+            *ngIf="needsImmediateAttention(alert)">
+            Urgent
+          </span>
+        </div>
+
+        <div class="alert-actions">
+          <button 
+            class="btn-icon"
+            *ngIf="alert.isUnread"
+            (click)="markAsRead(alert); $event.stopPropagation()"
+            title="Mark as read">
+            <span class="material-icons">done</span>
+          </button>
+          
+          <button 
+            class="btn-icon"
+            (click)="viewAlert(alert); $event.stopPropagation()"
+            title="View details">
+            <span class="material-icons">arrow_forward</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Alert Message -->
+      <div class="alert-message" *ngIf="alert.message">
+        <p>{{ alert.message }}</p>
+      </div>
+
+      <!-- Alert Footer -->
+      <div class="alert-footer">
+        <div class="alert-timestamps">
+          <span class="created-time">
+            <span class="material-icons">access_time</span>
+            Created: {{ alert.createdAt | date:'MMM d, y, h:mm a' }}
+          </span>
+          <span class="triggered-time" *ngIf="alert.triggeredAt">
+            <span class="material-icons">notification_important</span>
+            Triggered: {{ alert.triggeredAt | date:'MMM d, y, h:mm a' }}
+          </span>
+        </div>
+
+        <div class="alert-status">
+          <span class="status-indicator" [class.read]="alert.isRead" [class.unread]="alert.isUnread">
+            {{ alert.isRead ? 'Read' : 'Unread' }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pagination -->
+    <div class="pagination-container" *ngIf="getTotalPages() > 1">
+      <div class="pagination-info">
+        Showing {{ (currentPage - 1) * pageSize + 1 }} to 
+        {{ Math.min(currentPage * pageSize, filteredAlerts.length) }} of 
+        {{ filteredAlerts.length }} alerts
+      </div>
+
+      <nav class="pagination">
+        <button 
+          class="page-btn"
+          [disabled]="currentPage === 1"
+          (click)="goToPage(currentPage - 1)">
+          <span class="material-icons">chevron_left</span>
+          Previous
+        </button>
+
+        <div class="page-numbers">
+          <button 
+            *ngFor="let page of [].constructor(getTotalPages()); let i = index"
+            class="page-number"
+            [class.active]="currentPage === i + 1"
+            (click)="goToPage(i + 1)">
+            {{ i + 1 }}
+          </button>
+        </div>
+
+        <button 
+          class="page-btn"
+          [disabled]="currentPage === getTotalPages()"
+          (click)="goToPage(currentPage + 1)">
+          Next
+          <span class="material-icons">chevron_right</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+</div>

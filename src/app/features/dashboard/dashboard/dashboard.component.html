@@ -1,0 +1,405 @@
+<!-- src/app/features/dashboard/dashboard/dashboard.component.html -->
+<div class="dashboard-container">
+  
+  <!-- Page Title Bar -->
+  <div class="page-header">
+    <div class="header-left">
+      <h1 class="page-title">Dashboard</h1>
+      <p class="page-subtitle" *ngIf="dashboardData && !loading">
+        <mat-icon>schedule</mat-icon>
+        Last updated: {{ getTimeAgo(dashboardData.lastUpdated) }}
+      </p>
+    </div>
+    <div class="header-actions">
+      <button 
+        mat-icon-button 
+        (click)="onRefresh()" 
+        [disabled]="loading"
+        matTooltip="Refresh Dashboard"
+        class="refresh-btn">
+        <mat-icon [class.spinning]="loading">refresh</mat-icon>
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div class="loading-container" *ngIf="loading">
+    <mat-spinner diameter="50"></mat-spinner>
+    <p>Loading dashboard data...</p>
+  </div>
+
+  <!-- Error State -->
+  <div class="error-container" *ngIf="error && !loading">
+    <mat-icon color="warn">error</mat-icon>
+    <p>{{ error }}</p>
+    <button mat-raised-button color="primary" (click)="onRefresh()">
+      <mat-icon>refresh</mat-icon>
+      Retry
+    </button>
+  </div>
+
+  <!-- Dashboard Content -->
+  <div class="dashboard-content" *ngIf="dashboardData && !loading">
+    
+    <!-- Summary Cards Row -->
+    <div class="summary-cards">
+      <!-- Portfolio Summary Card -->
+      <mat-card class="summary-card portfolio-card" (click)="navigateToPortfolios()">
+        <mat-card-header>
+          <mat-icon mat-card-avatar>account_balance_wallet</mat-icon>
+          <mat-card-title>Portfolio Summary</mat-card-title>
+          <mat-card-subtitle>Total Value & Performance</mat-card-subtitle>
+        </mat-card-header>
+        
+        <mat-card-content>
+          <div class="metric-row">
+            <span class="metric-label">Total Value:</span>
+            <span class="metric-value primary">
+              {{ formatCurrency(dashboardData.portfolioSummary.totalValue) }}
+            </span>
+          </div>
+          
+          <div class="metric-row">
+            <span class="metric-label">Total Margin:</span>
+            <span class="metric-value">
+              {{ formatCurrency(dashboardData.portfolioSummary.totalMargin) }}
+            </span>
+          </div>
+          
+          <div class="metric-row">
+            <span class="metric-label">Daily Change:</span>
+            <span class="metric-value" 
+                  [class.positive]="dashboardData.portfolioSummary.dailyChange >= 0"
+                  [class.negative]="dashboardData.portfolioSummary.dailyChange < 0">
+              {{ formatCurrency(dashboardData.portfolioSummary.dailyChange) }}
+              ({{ formatPercentage(dashboardData.portfolioSummary.dailyChangePercentage) }})
+            </span>
+          </div>
+          
+          <div class="counts-row">
+            <div class="count-item">
+              <span class="count-number">{{ dashboardData.portfolioSummary.totalPortfolios }}</span>
+              <span class="count-label">Portfolios</span>
+            </div>
+            <div class="count-item">
+              <span class="count-number">{{ dashboardData.portfolioSummary.totalAssets }}</span>
+              <span class="count-label">Assets</span>
+            </div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- Risk Summary Card -->
+      <mat-card class="summary-card risk-card" (click)="navigateToRisk()">
+        <mat-card-header>
+          <mat-icon mat-card-avatar>warning</mat-icon>
+          <mat-card-title>Risk Overview</mat-card-title>
+          <mat-card-subtitle>Current Risk Assessment</mat-card-subtitle>
+        </mat-card-header>
+        
+        <mat-card-content>
+          <div class="metric-row">
+            <span class="metric-label">Risk Rating:</span>
+            <mat-chip [color]="getRiskLevelColor(dashboardData.riskSummary.riskRating)" selected>
+              {{ dashboardData.riskSummary.riskRating }}
+            </mat-chip>
+          </div>
+          
+          <div class="metric-row">
+            <span class="metric-label">Overall Score:</span>
+            <span class="metric-value">
+              {{ formatPercentage(dashboardData.riskSummary.overallRiskScore * 100) }}
+            </span>
+          </div>
+          
+          <div class="metric-row">
+            <span class="metric-label">Value at Risk:</span>
+            <span class="metric-value warn">
+              {{ formatCurrency(dashboardData.riskSummary.valueAtRisk) }}
+            </span>
+          </div>
+          
+          <div class="metric-row">
+            <span class="metric-label">Portfolios at Risk:</span>
+            <span class="metric-value" 
+                  [class.warn]="dashboardData.riskSummary.portfoliosAtRisk > 0">
+              {{ dashboardData.riskSummary.portfoliosAtRisk }}
+            </span>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- Alerts Summary Card -->
+      <mat-card class="summary-card alerts-card" (click)="navigateToAlerts()">
+        <mat-card-header>
+          <mat-icon mat-card-avatar [matBadge]="dashboardData.alertSummary.unreadAlerts" 
+                    [matBadgeHidden]="dashboardData.alertSummary.unreadAlerts === 0"
+                    matBadgeColor="warn">notifications</mat-icon>
+          <mat-card-title>Alerts</mat-card-title>
+          <mat-card-subtitle>System Notifications</mat-card-subtitle>
+        </mat-card-header>
+        
+        <mat-card-content>
+          <div class="metric-row">
+            <span class="metric-label">Total Alerts:</span>
+            <span class="metric-value">{{ dashboardData.alertSummary.totalAlerts }}</span>
+          </div>
+          
+          <div class="metric-row">
+            <span class="metric-label">Unread:</span>
+            <span class="metric-value warn">{{ dashboardData.alertSummary.unreadAlerts }}</span>
+          </div>
+          
+          <div class="alerts-breakdown">
+            <div class="alert-type">
+              <mat-chip color="warn" selected *ngIf="dashboardData.alertSummary.criticalAlerts > 0">
+                {{ dashboardData.alertSummary.criticalAlerts }} Critical
+              </mat-chip>
+            </div>
+            <div class="alert-type">
+              <mat-chip color="accent" selected *ngIf="dashboardData.alertSummary.highAlerts > 0">
+                {{ dashboardData.alertSummary.highAlerts }} High
+              </mat-chip>
+            </div>
+            <div class="alert-type">
+              <mat-chip color="primary" selected *ngIf="dashboardData.alertSummary.mediumAlerts > 0">
+                {{ dashboardData.alertSummary.mediumAlerts }} Medium
+              </mat-chip>
+            </div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- Margin Calls Summary Card -->
+      <mat-card class="summary-card margin-card" (click)="navigateToMarginCalls()">
+        <mat-card-header>
+          <mat-icon mat-card-avatar [matBadge]="dashboardData.marginCallSummary.activeMarginCalls" 
+                    [matBadgeHidden]="dashboardData.marginCallSummary.activeMarginCalls === 0"
+                    matBadgeColor="warn">account_balance</mat-icon>
+          <mat-card-title>Margin Calls</mat-card-title>
+          <mat-card-subtitle>Collateral Requirements</mat-card-subtitle>
+        </mat-card-header>
+        
+        <mat-card-content>
+          <div class="metric-row">
+            <span class="metric-label">Active Calls:</span>
+            <span class="metric-value warn">{{ dashboardData.marginCallSummary.activeMarginCalls }}</span>
+          </div>
+          
+          <div class="metric-row">
+            <span class="metric-label">Overdue:</span>
+            <span class="metric-value" [class.critical]="dashboardData.marginCallSummary.overdueMarginCalls > 0">
+              {{ dashboardData.marginCallSummary.overdueMarginCalls }}
+            </span>
+          </div>
+          
+          <div class="metric-row">
+            <span class="metric-label">Total Shortfall:</span>
+            <span class="metric-value warn">
+              {{ formatCurrency(dashboardData.marginCallSummary.totalShortfall) }}
+            </span>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <!-- Detailed Sections Row -->
+    <div class="detailed-sections">
+      
+      <!-- Recent Activities -->
+      <mat-card class="section-card activities-card">
+        <mat-card-header>
+          <mat-icon mat-card-avatar>history</mat-icon>
+          <mat-card-title>Recent Activities</mat-card-title>
+          <mat-card-subtitle>Latest system events</mat-card-subtitle>
+        </mat-card-header>
+        
+        <mat-card-content>
+          <div class="activities-list" *ngIf="dashboardData.recentActivities.length > 0; else noActivities">
+            <div class="activity-item" 
+                 *ngFor="let activity of dashboardData.recentActivities.slice(0, 8)"
+                 (click)="onActivityAction(activity)">
+              <mat-icon [class]="'activity-icon ' + activity.severity.toLowerCase()">
+                {{ activity.icon }}
+              </mat-icon>
+              <div class="activity-content">
+                <div class="activity-description">{{ activity.description }}</div>
+                <div class="activity-meta">
+                  <span class="activity-time">{{ getTimeAgo(activity.timestamp) }}</span>
+                  <mat-chip [color]="getAlertSeverityColor(activity.severity)" 
+                            selected 
+                            class="activity-chip">
+                    {{ activity.status }}
+                  </mat-chip>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <ng-template #noActivities>
+            <div class="no-data">
+              <mat-icon>info</mat-icon>
+              <p>No recent activities</p>
+            </div>
+          </ng-template>
+        </mat-card-content>
+        
+        <mat-card-actions>
+          <button mat-button>View All Activities</button>
+        </mat-card-actions>
+      </mat-card>
+
+      <!-- Portfolio Breakdown -->
+      <mat-card class="section-card portfolio-breakdown-card">
+        <mat-card-header>
+          <mat-icon mat-card-avatar>pie_chart</mat-icon>
+          <mat-card-title>Portfolio Breakdown</mat-card-title>
+          <mat-card-subtitle>Top portfolios by value</mat-card-subtitle>
+        </mat-card-header>
+        
+        <mat-card-content>
+          <div class="portfolio-list" *ngIf="dashboardData.portfolioSummary.portfolioBreakdown.length > 0; else noPortfolios">
+            <div class="portfolio-item" 
+                 *ngFor="let portfolio of dashboardData.portfolioSummary.portfolioBreakdown.slice(0, 5)"
+                 (click)="onPortfolioAction(portfolio.portfolioId)">
+              <div class="portfolio-info">
+                <div class="portfolio-name">{{ portfolio.portfolioName }}</div>
+                <div class="portfolio-type">{{ portfolio.portfolioType }}</div>
+              </div>
+              <div class="portfolio-metrics">
+                <div class="portfolio-value">{{ formatCurrency(portfolio.totalValue) }}</div>
+                <div class="portfolio-assets">{{ portfolio.assetCount }} assets</div>
+              </div>
+            </div>
+          </div>
+          
+          <ng-template #noPortfolios>
+            <div class="no-data">
+              <mat-icon>info</mat-icon>
+              <p>No portfolios found</p>
+            </div>
+          </ng-template>
+        </mat-card-content>
+        
+        <mat-card-actions>
+          <button mat-button (click)="navigateToPortfolios()">View All Portfolios</button>
+        </mat-card-actions>
+      </mat-card>
+    </div>
+
+    <!-- Quick Actions Section -->
+    <div class="quick-actions" *ngIf="isAdmin() || isRiskOfficer()">
+      <mat-card class="actions-card">
+        <mat-card-header>
+          <mat-icon mat-card-avatar>flash_on</mat-icon>
+          <mat-card-title>Quick Actions</mat-card-title>
+          <mat-card-subtitle>Common tasks</mat-card-subtitle>
+        </mat-card-header>
+        
+        <mat-card-content>
+          <div class="action-buttons">
+            <button mat-raised-button color="primary" (click)="navigateToPortfolios()">
+              <mat-icon>add</mat-icon>
+              Create Portfolio
+            </button>
+            
+            <button mat-raised-button (click)="navigateToAssets()">
+              <mat-icon>inventory_2</mat-icon>
+              View Assets
+            </button>
+            
+            <button mat-raised-button color="accent" (click)="navigateToReports()">
+              <mat-icon>assessment</mat-icon>
+              Generate Report
+            </button>
+            
+            <button mat-raised-button (click)="navigateToRisk()" *ngIf="isRiskOfficer()">
+              <mat-icon>analytics</mat-icon>
+              Risk Analysis
+            </button>
+            
+            <button mat-raised-button (click)="navigateToAlerts()">
+              <mat-icon>notifications</mat-icon>
+              Review Alerts
+            </button>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <!-- Urgent Margin Calls (if any) -->
+    <div class="urgent-section" *ngIf="dashboardData.marginCallSummary.urgentMarginCalls.length > 0">
+      <mat-card class="urgent-card">
+        <mat-card-header>
+          <mat-icon mat-card-avatar color="warn">priority_high</mat-icon>
+          <mat-card-title>Urgent Margin Calls</mat-card-title>
+          <mat-card-subtitle>Require immediate attention</mat-card-subtitle>
+        </mat-card-header>
+        
+        <mat-card-content>
+          <div class="urgent-calls">
+            <div class="urgent-call" 
+                 *ngFor="let call of dashboardData.marginCallSummary.urgentMarginCalls"
+                 (click)="onMarginCallAction(call.id)">
+              <div class="call-info">
+                <div class="call-portfolio">{{ call.portfolioName }}</div>
+                <div class="call-shortfall">Shortfall: {{ formatCurrency(call.shortfall) }}</div>
+              </div>
+              <div class="call-urgency">
+                <mat-chip [color]="getUrgencyLevelColor(call.urgencyLevel)" selected>
+                  {{ call.urgencyLevel }}
+                </mat-chip>
+                <div class="call-due">{{ call.hoursUntilDue }}h remaining</div>
+              </div>
+            </div>
+          </div>
+        </mat-card-content>
+        
+        <mat-card-actions>
+          <button mat-raised-button color="warn" (click)="navigateToMarginCalls()">
+            <mat-icon>account_balance</mat-icon>
+            Review All Margin Calls
+          </button>
+        </mat-card-actions>
+      </mat-card>
+    </div>
+
+    <!-- Critical Alerts (if any) -->
+    <div class="critical-section" *ngIf="dashboardData.alertSummary.criticalAlerts > 0">
+      <mat-card class="critical-card">
+        <mat-card-header>
+          <mat-icon mat-card-avatar color="warn">error</mat-icon>
+          <mat-card-title>Critical Alerts</mat-card-title>
+          <mat-card-subtitle>{{ dashboardData.alertSummary.criticalAlerts }} critical alerts require attention</mat-card-subtitle>
+        </mat-card-header>
+        
+        <mat-card-content>
+          <div class="critical-alerts">
+            <div class="critical-alert" 
+                 *ngFor="let alert of dashboardData.alertSummary.recentAlerts.slice(0, 3)"
+                 (click)="onAlertAction(alert.id)"
+                 [class.unread]="!alert.isRead">
+              <mat-icon class="alert-icon critical">{{ alert.type === 'MARGIN_CALL' ? 'account_balance' : 'warning' }}</mat-icon>
+              <div class="alert-content">
+                <div class="alert-title">{{ alert.title }}</div>
+                <div class="alert-message">{{ alert.message }}</div>
+                <div class="alert-time">{{ getTimeAgo(alert.triggeredAt) }}</div>
+              </div>
+              <mat-chip [color]="getAlertSeverityColor(alert.severity)" selected>
+                {{ alert.severity }}
+              </mat-chip>
+            </div>
+          </div>
+        </mat-card-content>
+        
+        <mat-card-actions>
+          <button mat-raised-button color="warn" (click)="navigateToAlerts()">
+            <mat-icon>notifications</mat-icon>
+            View All Alerts
+          </button>
+        </mat-card-actions>
+      </mat-card>
+    </div>
+
+  </div>
+</div>

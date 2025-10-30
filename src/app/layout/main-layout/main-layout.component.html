@@ -1,0 +1,25 @@
+<div class="layout-container">
+  <!-- Navbar -->
+  <app-navbar 
+    [sidebarOpen]="sidebarOpen"
+    (menuToggle)="toggleSidebar()">
+  </app-navbar>
+
+  <!-- Sidebar -->
+  <app-sidebar 
+    [isOpen]="sidebarOpen"
+    [isMobile]="isMobile">
+  </app-sidebar>
+
+  <!-- Mobile Backdrop -->
+  <div 
+    class="sidebar-backdrop" 
+    *ngIf="sidebarOpen && isMobile"
+    (click)="onSidebarBackdropClick()">
+  </div>
+
+  <!-- Main Content -->
+  <main class="main-content" [class.sidebar-open]="sidebarOpen">
+    <router-outlet></router-outlet>
+  </main>
+</div>

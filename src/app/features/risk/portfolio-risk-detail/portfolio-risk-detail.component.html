@@ -1,0 +1,348 @@
+<!-- src/app/features/risk/portfolio-risk-detail/portfolio-risk-detail.component.html -->
+<div class="portfolio-risk-container">
+  
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="header-left">
+      <button mat-icon-button (click)="onBack()" class="back-btn">
+        <mat-icon>arrow_back</mat-icon>
+      </button>
+      <div class="header-info">
+        <h1 class="page-title" *ngIf="riskDetail">{{ riskDetail.portfolioName }}</h1>
+        <p class="page-subtitle" *ngIf="riskDetail">
+          Portfolio Risk Analysis • {{ riskDetail.portfolioType }}
+        </p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button 
+        mat-raised-button 
+        (click)="onRecalculateRisk()" 
+        [disabled]="calculating"
+        color="primary">
+        <mat-icon>calculate</mat-icon>
+        {{ calculating ? 'Calculating...' : 'Recalculate Risk' }}
+      </button>
+      <button 
+        mat-raised-button 
+        (click)="viewPortfolio()"
+        color="accent">
+        <mat-icon>visibility</mat-icon>
+        View Portfolio
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div class="loading-container" *ngIf="loading">
+    <mat-spinner diameter="50"></mat-spinner>
+    <p>Loading portfolio risk details...</p>
+  </div>
+
+  <!-- Error State -->
+  <div class="error-container" *ngIf="error && !loading">
+    <mat-icon color="warn">error</mat-icon>
+    <p>{{ error }}</p>
+    <button mat-raised-button color="primary" (click)="loadRiskDetail()">
+      <mat-icon>refresh</mat-icon>
+      Retry
+    </button>
+  </div>
+
+  <!-- Risk Detail Content -->
+  <div class="risk-detail-content" *ngIf="riskDetail && !loading">
+    
+    <!-- Key Metrics Cards -->
+    <div class="metrics-grid">
+      <!-- Portfolio Value Card -->
+      <mat-card class="metric-card">
+        <mat-card-content>
+          <div class="metric-icon value">
+            <mat-icon>account_balance_wallet</mat-icon>
+          </div>
+          <div class="metric-details">
+            <p class="metric-label">Portfolio Value</p>
+            <h2 class="metric-value">{{ formatCurrency(riskDetail.totalValue) }}</h2>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- Risk Score Card -->
+      <mat-card class="metric-card">
+        <mat-card-content>
+          <div class="metric-icon score">
+            <mat-icon>speed</mat-icon>
+          </div>
+          <div class="metric-details">
+            <p class="metric-label">Risk Score</p>
+            <h2 class="metric-value">{{ formatPercentage(riskDetail.riskScore) }}</h2>
+            <mat-chip [color]="getRiskRatingColor(riskDetail.riskRating)" selected>
+              <mat-icon>{{ getRiskRatingIcon(riskDetail.riskRating) }}</mat-icon>
+              {{ riskDetail.riskRating }}
+            </mat-chip>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- Value at Risk Card -->
+      <mat-card class="metric-card">
+        <mat-card-content>
+          <div class="metric-icon var">
+            <mat-icon>trending_down</mat-icon>
+          </div>
+          <div class="metric-details">
+            <p class="metric-label">Value at Risk (VaR)</p>
+            <h2 class="metric-value var-value">{{ formatCurrency(riskDetail.valueAtRisk) }}</h2>
+            <p class="metric-note">95% confidence level</p>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- Expected Shortfall Card -->
+      <mat-card class="metric-card">
+        <mat-card-content>
+          <div class="metric-icon shortfall">
+            <mat-icon>arrow_downward</mat-icon>
+          </div>
+          <div class="metric-details">
+            <p class="metric-label">Expected Shortfall</p>
+            <h2 class="metric-value">{{ formatCurrency(riskDetail.expectedShortfall) }}</h2>
+            <p class="metric-note">CVaR (Conditional VaR)</p>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <!-- Risk Metrics Details -->
+    <mat-card class="details-card">
+      <mat-card-header>
+        <mat-icon mat-card-avatar>analytics</mat-icon>
+        <mat-card-title>Risk Metrics</mat-card-title>
+        <mat-card-subtitle>Advanced risk indicators</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="metrics-details-grid">
+          <div class="metric-item">
+            <mat-icon>show_chart</mat-icon>
+            <div class="metric-item-content">
+              <span class="metric-item-label">Volatility</span>
+              <span class="metric-item-value">{{ formatPercentage(riskDetail.volatility) }}</span>
+            </div>
+          </div>
+
+          <div class="metric-item">
+            <mat-icon>timeline</mat-icon>
+            <div class="metric-item-content">
+              <span class="metric-item-label">Beta</span>
+              <span class="metric-item-value">{{ formatDecimal(riskDetail.beta, 2) }}</span>
+            </div>
+          </div>
+
+          <div class="metric-item">
+            <mat-icon>stars</mat-icon>
+            <div class="metric-item-content">
+              <span class="metric-item-label">Sharpe Ratio</span>
+              <span class="metric-item-value">{{ formatDecimal(riskDetail.sharpeRatio, 2) }}</span>
+            </div>
+          </div>
+
+          <div class="metric-item">
+            <mat-icon>trending_down</mat-icon>
+            <div class="metric-item-content">
+              <span class="metric-item-label">Max Drawdown</span>
+              <span class="metric-item-value">{{ formatPercentage(riskDetail.maxDrawdown) }}</span>
+            </div>
+          </div>
+
+          <div class="metric-item">
+            <mat-icon>science</mat-icon>
+            <div class="metric-item-content">
+              <span class="metric-item-label">Methodology</span>
+              <span class="metric-item-value">{{ riskDetail.methodology }}</span>
+            </div>
+          </div>
+
+          <div class="metric-item">
+            <mat-icon>schedule</mat-icon>
+            <div class="metric-item-content">
+              <span class="metric-item-label">Last Updated</span>
+              <span class="metric-item-value">{{ getTimeAgo(riskDetail.lastUpdated) }}</span>
+            </div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- Risk Breakdown Card -->
+    <mat-card class="breakdown-card">
+      <mat-card-header>
+        <mat-icon mat-card-avatar>pie_chart</mat-icon>
+        <mat-card-title>Risk Breakdown</mat-card-title>
+        <mat-card-subtitle>Risk distribution by category</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="breakdown-grid">
+          <div class="breakdown-item market">
+            <div class="breakdown-header">
+              <mat-icon>trending_up</mat-icon>
+              <span class="breakdown-label">Market Risk</span>
+            </div>
+            <div class="breakdown-value">{{ formatPercentage(riskDetail.riskBreakdown.marketRisk) }}</div>
+            <div class="breakdown-bar">
+              <div class="breakdown-bar-fill market" 
+                   [style.width.%]="riskDetail.riskBreakdown.marketRisk * 100"></div>
+            </div>
+          </div>
+
+          <div class="breakdown-item credit">
+            <div class="breakdown-header">
+              <mat-icon>credit_card</mat-icon>
+              <span class="breakdown-label">Credit Risk</span>
+            </div>
+            <div class="breakdown-value">{{ formatPercentage(riskDetail.riskBreakdown.creditRisk) }}</div>
+            <div class="breakdown-bar">
+              <div class="breakdown-bar-fill credit" 
+                   [style.width.%]="riskDetail.riskBreakdown.creditRisk * 100"></div>
+            </div>
+          </div>
+
+          <div class="breakdown-item liquidity">
+            <div class="breakdown-header">
+              <mat-icon>water_drop</mat-icon>
+              <span class="breakdown-label">Liquidity Risk</span>
+            </div>
+            <div class="breakdown-value">{{ formatPercentage(riskDetail.riskBreakdown.liquidityRisk) }}</div>
+            <div class="breakdown-bar">
+              <div class="breakdown-bar-fill liquidity" 
+                   [style.width.%]="riskDetail.riskBreakdown.liquidityRisk * 100"></div>
+            </div>
+          </div>
+
+          <div class="breakdown-item concentration">
+            <div class="breakdown-header">
+              <mat-icon>filter_center_focus</mat-icon>
+              <span class="breakdown-label">Concentration Risk</span>
+            </div>
+            <div class="breakdown-value">{{ formatPercentage(riskDetail.riskBreakdown.concentrationRisk) }}</div>
+            <div class="breakdown-bar">
+              <div class="breakdown-bar-fill concentration" 
+                   [style.width.%]="riskDetail.riskBreakdown.concentrationRisk * 100"></div>
+            </div>
+          </div>
+
+          <div class="breakdown-item operational">
+            <div class="breakdown-header">
+              <mat-icon>settings</mat-icon>
+              <span class="breakdown-label">Operational Risk</span>
+            </div>
+            <div class="breakdown-value">{{ formatPercentage(riskDetail.riskBreakdown.operationalRisk) }}</div>
+            <div class="breakdown-bar">
+              <div class="breakdown-bar-fill operational" 
+                   [style.width.%]="riskDetail.riskBreakdown.operationalRisk * 100"></div>
+            </div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- Asset Risks Table -->
+    <mat-card class="table-card">
+      <mat-card-header>
+        <mat-icon mat-card-avatar>inventory_2</mat-icon>
+        <mat-card-title>Asset Risk Analysis</mat-card-title>
+        <mat-card-subtitle>Risk contribution by asset</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="table-container">
+          <table mat-table [dataSource]="riskDetail.assetRisks" class="assets-table">
+            
+            <!-- Asset Name Column -->
+            <ng-container matColumnDef="assetName">
+              <th mat-header-cell *matHeaderCellDef>Asset</th>
+              <td mat-cell *matCellDef="let asset">
+                <strong>{{ asset.assetName }}</strong>
+              </td>
+            </ng-container>
+
+            <!-- Asset Type Column -->
+            <ng-container matColumnDef="assetType">
+              <th mat-header-cell *matHeaderCellDef>Type</th>
+              <td mat-cell *matCellDef="let asset">
+                <mat-chip>{{ asset.assetType }}</mat-chip>
+              </td>
+            </ng-container>
+
+            <!-- Current Value Column -->
+            <ng-container matColumnDef="currentValue">
+              <th mat-header-cell *matHeaderCellDef>Value</th>
+              <td mat-cell *matCellDef="let asset">
+                {{ formatCurrency(asset.currentValue) }}
+              </td>
+            </ng-container>
+
+            <!-- Percent of Portfolio Column -->
+            <ng-container matColumnDef="percentOfPortfolio">
+              <th mat-header-cell *matHeaderCellDef>% of Portfolio</th>
+              <td mat-cell *matCellDef="let asset">
+                <span class="percent-value">{{ formatPercentage(asset.percentOfPortfolio / 100) }}</span>
+              </td>
+            </ng-container>
+
+            <!-- Volatility Column -->
+            <ng-container matColumnDef="volatility">
+              <th mat-header-cell *matHeaderCellDef>Volatility</th>
+              <td mat-cell *matCellDef="let asset">
+                {{ formatPercentage(asset.volatility) }}
+              </td>
+            </ng-container>
+
+            <!-- Value at Risk Column -->
+            <ng-container matColumnDef="valueAtRisk">
+              <th mat-header-cell *matHeaderCellDef>VaR</th>
+              <td mat-cell *matCellDef="let asset">
+                <span class="var-value">{{ formatCurrency(asset.valueAtRisk) }}</span>
+              </td>
+            </ng-container>
+
+            <!-- Risk Rating Column -->
+            <ng-container matColumnDef="riskRating">
+              <th mat-header-cell *matHeaderCellDef>Risk Rating</th>
+              <td mat-cell *matCellDef="let asset">
+                <mat-chip [color]="getRiskRatingColor(asset.riskRating)" selected>
+                  {{ asset.riskRating }}
+                </mat-chip>
+              </td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="table-row"></tr>
+          </table>
+        </div>
+
+        <!-- No Assets State -->
+        <div class="no-data" *ngIf="!riskDetail.assetRisks || riskDetail.assetRisks.length === 0">
+          <mat-icon>info</mat-icon>
+          <p>No assets found in this portfolio</p>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- Historical Performance Chart -->
+    <mat-card class="chart-card" *ngIf="riskDetail.historicalPerformance && riskDetail.historicalPerformance.length > 0">
+      <mat-card-header>
+        <mat-icon mat-card-avatar>show_chart</mat-icon>
+        <mat-card-title>Historical Performance</mat-card-title>
+        <mat-card-subtitle>Risk and value trends over time</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="chart-placeholder">
+          <mat-icon>insert_chart</mat-icon>
+          <p>Performance chart visualization</p>
+          <p class="chart-note">{{ riskDetail.historicalPerformance.length }} data points available</p>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+  </div>
+
+</div>

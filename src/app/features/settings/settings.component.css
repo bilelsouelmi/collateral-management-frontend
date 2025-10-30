@@ -1,0 +1,398 @@
+/* src/app/features/settings/settings.component.css */
+
+/* Container */
+.settings-container {
+  padding: 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+  min-height: calc(100vh - 64px);
+  background: #f5f5f5;
+}
+
+/* Loading State */
+.loading-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 400px;
+  gap: 16px;
+}
+
+.loading-container p {
+  color: #666;
+  font-size: 16px;
+}
+
+/* Settings Content */
+.settings-content {
+  animation: fadeIn 0.3s ease-in;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Settings Header */
+.settings-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 24px;
+  gap: 16px;
+}
+
+.header-info {
+  flex: 1;
+}
+
+.page-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 8px 0;
+  font-size: 32px;
+  font-weight: 600;
+  color: #333;
+}
+
+.page-title mat-icon {
+  font-size: 36px;
+  width: 36px;
+  height: 36px;
+  color: #667eea;
+}
+
+.page-subtitle {
+  margin: 0;
+  font-size: 16px;
+  color: #666;
+}
+
+.header-actions {
+  display: flex;
+  gap: 12px;
+}
+
+/* Settings Form */
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* Settings Card */
+.settings-card {
+  border-radius: 12px !important;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1) !important;
+  transition: box-shadow 0.3s ease;
+}
+
+.settings-card:hover {
+  box-shadow: 0 4px 16px rgba(0,0,0,0.15) !important;
+}
+
+mat-card-header {
+  padding: 20px 20px 16px !important;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+mat-card-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 20px !important;
+  font-weight: 600 !important;
+  color: #333 !important;
+  margin: 0 !important;
+}
+
+mat-card-title mat-icon {
+  color: #667eea;
+  font-size: 24px;
+  width: 24px;
+  height: 24px;
+}
+
+mat-card-subtitle {
+  color: #999 !important;
+  font-size: 14px !important;
+  margin: 4px 0 0 36px !important;
+}
+
+mat-card-content {
+  padding: 24px 20px !important;
+}
+
+/* Settings Group */
+.settings-group {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Setting Item */
+.setting-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 0;
+  gap: 16px;
+}
+
+.setting-item.slider-item {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.setting-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.setting-info label {
+  font-size: 16px;
+  font-weight: 500;
+  color: #333;
+}
+
+.setting-info p {
+  margin: 0;
+  font-size: 13px;
+  color: #999;
+}
+
+/* Setting Select */
+.setting-select {
+  width: 250px;
+}
+
+/* Slider Container */
+.slider-container {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+mat-slider {
+  flex: 1;
+  min-width: 200px;
+}
+
+.slider-value {
+  font-size: 18px;
+  font-weight: 600;
+  color: #667eea;
+  background: #f0f4ff;
+  padding: 6px 12px;
+  border-radius: 8px;
+  min-width: 60px;
+  text-align: center;
+}
+
+/* Custom Slider Styling */
+::ng-deep .settings-card mat-slider {
+  --mdc-slider-active-track-color: #667eea;
+  --mdc-slider-active-track-height: 6px;
+  --mdc-slider-inactive-track-color: #e0e0e0;
+  --mdc-slider-inactive-track-height: 6px;
+  --mdc-slider-handle-color: #667eea;
+  --mdc-slider-handle-width: 20px;
+  --mdc-slider-handle-height: 20px;
+}
+
+/* Divider */
+mat-divider {
+  margin: 0 !important;
+}
+
+/* Settings Actions */
+.settings-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 16px 20px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.settings-actions button {
+  min-width: 140px;
+  height: 44px;
+}
+
+.settings-actions button mat-icon {
+  margin-right: 8px;
+}
+
+/* Changes Indicator */
+.changes-indicator {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 24px;
+  background: #ff9800;
+  color: white;
+  border-radius: 24px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  font-size: 14px;
+  font-weight: 500;
+  z-index: 1000;
+  animation: slideUp 0.3s ease;
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 20px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.changes-indicator mat-icon {
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
+}
+
+/* Toggle Styling */
+::ng-deep .settings-card mat-slide-toggle {
+  --mdc-switch-selected-track-color: #667eea;
+  --mdc-switch-selected-handle-color: #667eea;
+  --mdc-switch-selected-hover-track-color: #5568d3;
+  --mdc-switch-selected-hover-handle-color: #5568d3;
+}
+
+/* Form Field Styling */
+::ng-deep .settings-card .mat-mdc-form-field {
+  margin-bottom: 0;
+}
+
+::ng-deep .settings-card .mat-mdc-form-field .mat-mdc-form-field-infix {
+  min-height: 48px;
+}
+
+/* Button Loading Spinner */
+::ng-deep .settings-actions button mat-spinner {
+  display: inline-block;
+  margin-right: 8px;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .settings-container {
+    padding: 16px;
+  }
+
+  .settings-header {
+    flex-direction: column;
+  }
+
+  .page-title {
+    font-size: 24px;
+  }
+
+  .page-title mat-icon {
+    font-size: 28px;
+    width: 28px;
+    height: 28px;
+  }
+
+  .header-actions {
+    width: 100%;
+  }
+
+  .header-actions button {
+    flex: 1;
+  }
+
+  .setting-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .setting-select {
+    width: 100%;
+  }
+
+  .settings-actions {
+    flex-direction: column;
+  }
+
+  .settings-actions button {
+    width: 100%;
+  }
+
+  .changes-indicator {
+    left: 16px;
+    right: 16px;
+    transform: none;
+    bottom: 16px;
+  }
+
+  mat-card-subtitle {
+    margin-left: 0 !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .settings-container {
+    padding: 12px;
+  }
+
+  .page-title {
+    font-size: 20px;
+  }
+
+  mat-card-header {
+    padding: 16px !important;
+  }
+
+  mat-card-content {
+    padding: 16px !important;
+  }
+
+  mat-card-title {
+    font-size: 18px !important;
+  }
+
+  .setting-info label {
+    font-size: 14px;
+  }
+
+  .setting-info p {
+    font-size: 12px;
+  }
+
+  .slider-value {
+    font-size: 16px;
+  }
+}
+
+/* Snackbar Styles */
+::ng-deep .success-snackbar {
+  background-color: #4caf50 !important;
+  color: white !important;
+}
+
+::ng-deep .error-snackbar {
+  background-color: #f44336 !important;
+  color: white !important;
+}
+
+/* Material Dialog Override */
+::ng-deep .mat-mdc-dialog-container {
+  border-radius: 12px !important;
+}

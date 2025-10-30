@@ -1,0 +1,175 @@
+<div class="portfolio-detail-container">
+  <!-- Header -->
+  <div class="detail-header">
+    <button class="btn-back" (click)="goBack()">
+      <i class="icon-arrow-left"></i>
+    </button>
+    <div class="header-content">
+      <h1 *ngIf="portfolio">{{ portfolio.name }}</h1>
+      <div class="header-actions" *ngIf="portfolio">
+        <button class="btn btn-secondary" (click)="recalculateValue()">
+          <i class="icon-refresh"></i> Recalculate Value
+        </button>
+        <button class="btn btn-primary" (click)="editPortfolio()">
+          <i class="icon-edit"></i> Edit
+        </button>
+        <button class="btn btn-danger" (click)="deletePortfolio()">
+          <i class="icon-trash"></i> Delete
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Error Message -->
+  <div class="alert alert-error" *ngIf="error">
+    <i class="icon-alert"></i>
+    {{ error }}
+  </div>
+
+  <!-- Loading State -->
+  <div class="loading-container" *ngIf="loading">
+    <div class="spinner"></div>
+    <p>Loading portfolio details...</p>
+  </div>
+
+  <!-- Portfolio Content -->
+  <div class="portfolio-content" *ngIf="!loading && portfolio">
+    <!-- Info Card -->
+    <div class="info-card">
+      <div class="card-header">
+        <h2>Portfolio Information</h2>
+        <div class="portfolio-type-badge" [class]="'badge-' + portfolio.type.toLowerCase()">
+          {{ PortfolioTypeLabels[portfolio.type] }}
+        </div>
+      </div>
+      
+      <div class="card-body">
+        <div class="info-row">
+          <span class="info-label">Portfolio ID</span>
+          <span class="info-value">{{ portfolio.id }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Owner</span>
+          <span class="info-value">{{ portfolio.username }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Created</span>
+          <span class="info-value">{{ portfolio.createdAt | date:'medium' }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Last Modified</span>
+          <span class="info-value">{{ portfolio.lastModifiedAt | date:'medium' }}</span>
+        </div>
+        <div class="info-row" *ngIf="portfolio.description">
+          <span class="info-label">Description</span>
+          <span class="info-value">{{ portfolio.description }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Value Cards -->
+    <div class="value-cards">
+      <div class="value-card primary">
+        <div class="value-icon">
+          <i class="icon-dollar-sign"></i>
+        </div>
+        <div class="value-content">
+          <p class="value-label">Total Value</p>
+          <h3 class="value-amount">{{ portfolio.totalValue | currency }}</h3>
+          <div class="value-change" [class.positive]="portfolio.dailyChange >= 0" [class.negative]="portfolio.dailyChange < 0">
+            <i [class]="portfolio.dailyChange >= 0 ? 'icon-trending-up' : 'icon-trending-down'"></i>
+            <span>{{ portfolio.dailyChange | currency }} ({{ portfolio.dailyChangePercentage | number:'1.2-2' }}%)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="value-card secondary">
+        <div class="value-icon">
+          <i class="icon-pie-chart"></i>
+        </div>
+        <div class="value-content">
+          <p class="value-label">Total Margin</p>
+          <h3 class="value-amount">{{ portfolio.totalMargin | currency }}</h3>
+        </div>
+      </div>
+
+      <div class="value-card info">
+        <div class="value-icon">
+          <i class="icon-box"></i>
+        </div>
+        <div class="value-content">
+          <p class="value-label">Total Assets</p>
+          <h3 class="value-amount">{{ portfolio.assetCount }}</h3>
+          <p class="value-sublabel">{{ portfolio.activeAssetCount }} active</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Statistics Card -->
+    <div class="stats-card" *ngIf="portfolioStats">
+      <div class="card-header">
+        <h2>Portfolio Statistics</h2>
+      </div>
+      
+      <div class="stats-grid">
+        <div class="stat-item">
+          <div class="stat-icon">
+            <i class="icon-layers"></i>
+          </div>
+          <div class="stat-details">
+            <p class="stat-label">Total Assets</p>
+            <p class="stat-value">{{ portfolioStats.totalAssets }}</p>
+          </div>
+        </div>
+
+        <div class="stat-item">
+          <div class="stat-icon">
+            <i class="icon-check-circle"></i>
+          </div>
+          <div class="stat-details">
+            <p class="stat-label">Active Assets</p>
+            <p class="stat-value">{{ portfolioStats.activeAssets }}</p>
+          </div>
+        </div>
+
+        <div class="stat-item">
+          <div class="stat-icon">
+            <i class="icon-trending-up"></i>
+          </div>
+          <div class="stat-details">
+            <p class="stat-label">Total Value</p>
+            <p class="stat-value">{{ portfolioStats.totalValue | currency }}</p>
+          </div>
+        </div>
+
+        <div class="stat-item">
+          <div class="stat-icon">
+            <i class="icon-bar-chart"></i>
+          </div>
+          <div class="stat-details">
+            <p class="stat-label">Total Margin</p>
+            <p class="stat-value">{{ portfolioStats.totalMargin | currency }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Assets Section -->
+    <div class="assets-section">
+      <div class="section-header">
+        <h2>Portfolio Assets</h2>
+<button class="btn btn-primary btn-sm" [routerLink]="['/assets/create']">
+  <i class="icon-plus"></i> Add Asset
+</button>
+      </div>
+      
+      <div class="assets-placeholder">
+        <div class="placeholder-icon">
+          <i class="icon-box"></i>
+        </div>
+        <p>Asset management will be displayed here</p>
+        <small>This section will show all assets associated with this portfolio</small>
+      </div>
+    </div>
+  </div>
+</div>

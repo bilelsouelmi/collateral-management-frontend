@@ -1,0 +1,251 @@
+<!-- src/app/features/assets/asset-form/asset-form.component.html -->
+<div class="asset-form-container">
+  <!-- Header -->
+  <div class="form-header">
+    <div class="header-content">
+      <button class="back-button" [routerLink]="['/assets']">
+        <i class="icon-arrow-left"></i>
+      </button>
+      <div>
+        <h1>{{ isEditMode ? 'Edit Asset' : 'Create New Asset' }}</h1>
+        <p class="subtitle">{{ isEditMode ? 'Update asset information' : 'Add a new collateral asset to your portfolio' }}</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn btn-secondary" [routerLink]="['/assets']">
+        Cancel
+      </button>
+      <button 
+  type="submit" 
+  class="btn btn-primary"
+  [disabled]="loading"
+  (click)="onSubmit()"
+>
+  <span *ngIf="loading" class="loading-spinner"></span>
+  {{ isEditMode ? 'Update Asset' : 'Create Asset' }}
+</button>
+    </div>
+  </div>
+
+  <!-- Error Display -->
+  <div class="error-banner" *ngIf="error">
+    <div class="error-content">
+      <i class="icon-error"></i>
+      <span>{{ error }}</span>
+      <button class="error-close" (click)="error = null">×</button>
+    </div>
+  </div>
+
+  <!-- Form Content -->
+  <div class="form-content">
+    <form [formGroup]="assetForm" (ngSubmit)="onSubmit()" novalidate>
+      <!-- Basic Information Card -->
+      <div class="form-card">
+        <h2>Basic Information</h2>
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label for="assetId" class="required">Asset ID</label>
+            <input
+              type="text"
+              id="assetId"
+              formControlName="assetId"
+              class="form-control"
+              [class.error]="isFieldInvalid('assetId')"
+              placeholder="Enter unique asset identifier"
+            />
+            <div class="field-error" *ngIf="isFieldInvalid('assetId')">
+              <span *ngIf="assetForm.get('assetId')?.errors?.['required']">Asset ID is required</span>
+              <span *ngIf="assetForm.get('assetId')?.errors?.['maxlength']">Asset ID cannot exceed 100 characters</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="name" class="required">Asset Name</label>
+            <input
+              type="text"
+              id="name"
+              formControlName="name"
+              class="form-control"
+              [class.error]="isFieldInvalid('name')"
+              placeholder="Enter asset name"
+            />
+            <div class="field-error" *ngIf="isFieldInvalid('name')">
+              <span *ngIf="assetForm.get('name')?.errors?.['required']">Asset name is required</span>
+              <span *ngIf="assetForm.get('name')?.errors?.['maxlength']">Asset name cannot exceed 200 characters</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="type" class="required">Asset Type</label>
+            <select
+              id="type"
+              formControlName="type"
+              class="form-control"
+              [class.error]="isFieldInvalid('type')"
+            >
+              <option value="">Select asset type</option>
+              <option *ngFor="let type of assetTypes" [value]="type">
+                {{ getAssetTypeLabel(type) }}
+              </option>
+            </select>
+            <div class="field-error" *ngIf="isFieldInvalid('type')">
+              Asset type is required
+            </div>
+          </div>
+
+          <div class="form-group" *ngIf="isEditMode">
+            <label for="status">Status</label>
+            <select
+              id="status"
+              formControlName="status"
+              class="form-control"
+            >
+              <option *ngFor="let status of assetStatuses" [value]="status">
+                {{ getStatusLabel(status) }}
+              </option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Financial Information Card -->
+      <div class="form-card">
+        <h2>Financial Information</h2>
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label for="marketValue" class="required">Market Value</label>
+            <div class="input-group">
+              <input
+                type="number"
+                id="marketValue"
+                formControlName="marketValue"
+                class="form-control"
+                [class.error]="isFieldInvalid('marketValue')"
+                placeholder="0.00"
+                step="0.01"
+                min="0"
+              />
+              <select formControlName="currency" class="currency-select" [class.error]="isFieldInvalid('currency')">
+                <option value="">Currency</option>
+                <option *ngFor="let currency of currencies" [value]="currency">
+                  {{ currency }}
+                </option>
+              </select>
+            </div>
+            <div class="field-error" *ngIf="isFieldInvalid('marketValue')">
+              <span *ngIf="assetForm.get('marketValue')?.errors?.['required']">Market value is required</span>
+              <span *ngIf="assetForm.get('marketValue')?.errors?.['min']">Market value must be positive</span>
+            </div>
+            <div class="field-error" *ngIf="isFieldInvalid('currency')">
+              Currency is required
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="haircut">Haircut (%)</label>
+            <input
+              type="number"
+              id="haircut"
+              formControlName="haircut"
+              class="form-control"
+              [class.error]="isFieldInvalid('haircut')"
+              placeholder="0.00"
+              step="0.01"
+              min="0"
+              max="100"
+            />
+            <div class="field-error" *ngIf="isFieldInvalid('haircut')">
+              <span *ngIf="assetForm.get('haircut')?.errors?.['min']">Haircut must be positive</span>
+              <span *ngIf="assetForm.get('haircut')?.errors?.['max']">Haircut cannot exceed 100%</span>
+            </div>
+            <div class="field-help">
+              Haircut represents the discount applied to the asset's market value for risk management
+            </div>
+          </div>
+        </div>
+
+        <!-- Adjusted Value Display -->
+        <div class="value-summary" *ngIf="assetForm.get('marketValue')?.value && assetForm.get('currency')?.value">
+          <div class="summary-item">
+            <span class="label">Market Value:</span>
+            <span class="value">{{ getMarketValue() | currency:getCurrency():'symbol':'1.2-2' }}</span>
+          </div>
+          <div class="summary-item" *ngIf="getHaircut() > 0">
+            <span class="label">Haircut ({{ getHaircut() }}%):</span>
+            <span class="value negative">-{{ getHaircutAmount() | currency:getCurrency():'symbol':'1.2-2' }}</span>
+          </div>
+          <div class="summary-item total">
+            <span class="label">Adjusted Value:</span>
+            <span class="value">{{ getAdjustedValue() | currency:getCurrency():'symbol':'1.2-2' }}</span>
+          </div>
+        </div>
+      </div>
+
+<!-- Portfolio Assignment Card -->
+<div class="form-card">
+  <h2>Portfolio Assignment</h2>
+  
+  <div class="form-group">
+    <label for="portfolioId" class="required">Portfolio</label>
+    <select
+      id="portfolioId"
+      formControlName="portfolioId"
+      class="form-control"
+      [class.error]="isFieldInvalid('portfolioId')"
+    >
+      <option value="">Select portfolio</option>
+      <option *ngFor="let portfolio of portfolios" [value]="portfolio.id">
+        {{ portfolio.name }} ({{ portfolio.type }})
+      </option>
+    </select>
+    <div class="field-error" *ngIf="isFieldInvalid('portfolioId')">
+      Portfolio is required
+    </div>
+    <div class="field-help">
+      Assign this asset to a specific portfolio
+    </div>
+  </div>
+</div>
+
+      <!-- Risk & Compliance Card -->
+      <div class="form-card">
+        <h2>Risk & Compliance</h2>
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label for="dueDate">Maturity Date</label>
+            <input
+              type="date"
+              id="dueDate"
+              formControlName="dueDate"
+              class="form-control"
+            />
+            <div class="field-help">
+              Set maturity date for bonds and time-limited instruments
+            </div>
+          </div>
+
+          <div class="form-group">
+            <div class="checkbox-group">
+              <label class="checkbox-label">
+                <input
+                  type="checkbox"
+                  formControlName="isEligible"
+                />
+                <span class="checkmark"></span>
+                Eligible for collateral posting
+              </label>
+            </div>
+            <div class="field-help">
+              Mark whether this asset can be used as collateral
+            </div>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>

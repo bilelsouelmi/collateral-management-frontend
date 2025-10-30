@@ -1,0 +1,313 @@
+<!-- src/app/features/alerts/alert-detail/alert-detail.component.html -->
+<div class="alert-detail-container">
+  <!-- Navigation Header -->
+  <div class="navigation-header">
+    <button class="btn-back" (click)="goBack()">
+      <span class="material-icons">arrow_back</span>
+      Back
+    </button>
+    
+    <nav class="breadcrumb">
+      <a routerLink="/alerts" class="breadcrumb-link">Alerts</a>
+      <span class="breadcrumb-separator">/</span>
+      <span class="breadcrumb-current">Alert Details</span>
+    </nav>
+  </div>
+
+  <!-- Loading State -->
+  <div class="loading-container" *ngIf="loading">
+    <div class="loading-spinner">
+      <div class="spinner"></div>
+      <span>Loading alert details...</span>
+    </div>
+  </div>
+
+  <!-- Error State -->
+  <div class="error-container" *ngIf="error && !loading">
+    <div class="error-content">
+      <span class="material-icons error-icon">error</span>
+      <h2>Error Loading Alert</h2>
+      <p>{{ error }}</p>
+      <div class="error-actions">
+        <button class="btn btn-primary" (click)="loadAlertDetails()">
+          <span class="material-icons">refresh</span>
+          Try Again
+        </button>
+        <button class="btn btn-outline-secondary" (click)="goToAlertsList()">
+          <span class="material-icons">list</span>
+          View All Alerts
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Alert Details -->
+  <div class="alert-details" *ngIf="alert && !loading && !error">
+    <!-- Alert Header -->
+    <div class="alert-header-section">
+      <div class="alert-icon-large">
+        <span 
+          class="material-icons alert-icon"
+          [class]="getSeverityColor(alert.severity)">
+          {{ getTypeIcon(alert.type) }}
+        </span>
+        <div class="unread-indicator" *ngIf="alert.isUnread"></div>
+      </div>
+
+      <div class="alert-header-content">
+        <div class="alert-title-section">
+          <h1 class="alert-title">{{ alert.title }}</h1>
+          <div class="alert-meta">
+            <span class="alert-type">{{ alert.typeName }}</span>
+            <span class="separator">•</span>
+            <span class="alert-time">{{ getTimeSinceAlert(alert) }}</span>
+            <span class="separator">•</span>
+            <span class="alert-user">{{ alert.userFullName }}</span>
+          </div>
+        </div>
+
+        <div class="alert-badges">
+          <span 
+            class="severity-badge"
+            [class]="getSeverityBadgeColor(alert.severity)">
+            {{ alert.severityName }}
+          </span>
+          
+          <span 
+            class="urgency-badge"
+            [class]="getUrgencyLevel(alert).color"
+            *ngIf="needsImmediateAttention(alert)">
+            {{ getUrgencyLevel(alert).level }}
+          </span>
+
+          <span 
+            class="status-badge"
+            [class.read]="alert.isRead"
+            [class.unread]="alert.isUnread">
+            {{ alert.isRead ? 'Read' : 'Unread' }}
+          </span>
+
+          <span 
+            class="recent-badge"
+            *ngIf="isRecentAlert(alert)">
+            New
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Alert Priority Banner -->
+    <div 
+      class="priority-banner"
+      [class]="getUrgencyLevel(alert).color"
+      *ngIf="needsImmediateAttention(alert)">
+      <span class="material-icons">priority_high</span>
+      <div class="priority-content">
+        <strong>{{ getUrgencyLevel(alert).level }} PRIORITY</strong>
+        <span>{{ getUrgencyLevel(alert).description }}</span>
+      </div>
+    </div>
+
+    <!-- Alert Content -->
+    <div class="alert-content-section">
+      <div class="content-grid">
+        <!-- Main Content -->
+        <div class="main-content">
+          <!-- Alert Message -->
+          <div class="alert-message-section">
+            <h2 class="section-title">
+              <span class="material-icons">message</span>
+              Alert Details
+            </h2>
+            <div class="alert-message">
+              <p>{{ alert.message || 'No additional details provided.' }}</p>
+            </div>
+          </div>
+
+          <!-- Priority Information -->
+          <div class="priority-section">
+            <h2 class="section-title">
+              <span class="material-icons">flag</span>
+              Priority Information
+            </h2>
+            <div class="priority-info">
+              <div class="priority-item">
+                <span class="priority-label">Severity Level:</span>
+                <span class="priority-value">{{ alert.severityName }}</span>
+              </div>
+              <div class="priority-item">
+                <span class="priority-label">Priority Description:</span>
+                <span class="priority-value">{{ getPriorityDescription(alert) }}</span>
+              </div>
+              <div class="priority-item">
+                <span class="priority-label">Requires Immediate Attention:</span>
+                <span class="priority-value">{{ needsImmediateAttention(alert) ? 'Yes' : 'No' }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recommended Actions -->
+          <div class="actions-section">
+            <h2 class="section-title">
+              <span class="material-icons">assignment</span>
+              Recommended Actions
+            </h2>
+            <div class="recommended-actions">
+              <ul class="actions-list">
+                <li 
+                  *ngFor="let action of getRecommendedActions(alert)"
+                  class="action-item">
+                  <span class="material-icons action-icon">check_circle_outline</span>
+                  {{ action }}
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="sidebar-content">
+          <!-- Alert Information -->
+          <div class="info-card">
+            <h3 class="card-title">
+              <span class="material-icons">info</span>
+              Alert Information
+            </h3>
+            <div class="info-list">
+              <div class="info-item">
+                <span class="info-label">Alert ID:</span>
+                <span class="info-value">#{{ alert.id }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">Type:</span>
+                <span class="info-value">{{ alert.typeName }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">Severity:</span>
+                <span class="info-value">
+                  <span class="severity-indicator" [class]="getSeverityBadgeColor(alert.severity)">
+                    {{ alert.severityName }}
+                  </span>
+                </span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">Status:</span>
+                <span class="info-value">
+                  <span class="status-indicator" [class.read]="alert.isRead" [class.unread]="alert.isUnread">
+                    {{ alert.isRead ? 'Read' : 'Unread' }}
+                  </span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Timestamps -->
+          <div class="info-card">
+            <h3 class="card-title">
+              <span class="material-icons">schedule</span>
+              Timeline
+            </h3>
+            <div class="timeline">
+              <div class="timeline-item">
+                <div class="timeline-icon">
+                  <span class="material-icons">add_alert</span>
+                </div>
+                <div class="timeline-content">
+                  <div class="timeline-title">Alert Created</div>
+                  <div class="timeline-time">{{ alert.createdAt | date:'MMM d, y, h:mm a' }}</div>
+                  <div class="timeline-relative">{{ getTimeSinceAlert(alert) }}</div>
+                </div>
+              </div>
+
+              <div class="timeline-item" *ngIf="alert.triggeredAt">
+                <div class="timeline-icon">
+                  <span class="material-icons">notification_important</span>
+                </div>
+                <div class="timeline-content">
+                  <div class="timeline-title">Alert Triggered</div>
+                  <div class="timeline-time">{{ alert.triggeredAt | date:'MMM d, y, h:mm a' }}</div>
+                </div>
+              </div>
+
+              <div class="timeline-item" *ngIf="alert.isRead">
+                <div class="timeline-icon">
+                  <span class="material-icons">done</span>
+                </div>
+                <div class="timeline-content">
+                  <div class="timeline-title">Alert Read</div>
+                  <div class="timeline-time">Just now</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- User Information -->
+          <div class="info-card">
+            <h3 class="card-title">
+              <span class="material-icons">person</span>
+              User Information
+            </h3>
+            <div class="user-info">
+              <div class="user-item">
+                <span class="user-label">User ID:</span>
+                <span class="user-value">{{ alert.userId }}</span>
+              </div>
+              <div class="user-item">
+                <span class="user-label">Username:</span>
+                <span class="user-value">{{ alert.userName }}</span>
+              </div>
+              <div class="user-item">
+                <span class="user-label">Full Name:</span>
+                <span class="user-value">{{ alert.userFullName }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Actions -->
+          <div class="info-card">
+            <h3 class="card-title">
+              <span class="material-icons">flash_on</span>
+              Quick Actions
+            </h3>
+            <div class="quick-actions">
+              <button 
+                class="action-btn"
+                *ngIf="alert.isUnread"
+                (click)="markAsRead()"
+                disabled>
+                <span class="material-icons">done</span>
+                Mark as Read
+                <small>(Auto-marked)</small>
+              </button>
+
+              <button 
+                class="action-btn"
+                (click)="goToAlertsList()">
+                <span class="material-icons">list</span>
+                View All Alerts
+              </button>
+
+              <button 
+                class="action-btn danger"
+                *ngIf="needsImmediateAttention(alert)">
+                <span class="material-icons">support_agent</span>
+                Contact Support
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Alert Age Warning -->
+    <div 
+      class="age-warning"
+      *ngIf="isOldAlert(alert)">
+      <span class="material-icons">schedule</span>
+      <div class="warning-content">
+        <strong>Old Alert</strong>
+        <span>This alert is more than 24 hours old. Information may no longer be current.</span>
+      </div>
+    </div>
+  </div>
+</div>

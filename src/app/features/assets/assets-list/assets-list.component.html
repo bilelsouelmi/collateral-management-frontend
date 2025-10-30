@@ -1,0 +1,523 @@
+<div class="assets-container">
+  <!-- Breadcrumb Navigation -->
+  <div class="breadcrumb">
+    <span class="breadcrumb-item" (click)="navigateToDashboard()">
+      <i class="icon-home"></i> Dashboard
+    </span>
+    <span class="breadcrumb-separator">/</span>
+    <span class="breadcrumb-item active">Assets</span>
+  </div>
+
+  <!-- Header Section -->
+  <div class="assets-header">
+    <div class="header-content">
+      <h1>Collateral Assets</h1>
+      <p class="subtitle">Manage and monitor your collateral assets</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-secondary" (click)="navigateToPortfolios()">
+        <i class="icon-folder"></i> View Portfolios
+      </button>
+      <button class="btn btn-secondary" (click)="exportAssets()">
+        <i class="icon-download"></i> Export
+      </button>
+      <button class="btn btn-primary" [routerLink]="['/assets/create']">
+        <i class="icon-plus"></i> Add Asset
+      </button>
+    </div>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="summary-cards" *ngIf="summary">
+    <div class="summary-card" (click)="applyFilters()">
+      <div class="card-icon total">
+        <i class="icon-layers"></i>
+      </div>
+      <div class="card-content">
+        <h3>{{ summary.totalAssets | number }}</h3>
+        <p>Total Assets</p>
+      </div>
+    </div>
+    <div class="summary-card" (click)="clearFilters()">
+      <div class="card-icon value">
+        <i class="icon-dollar-sign"></i>
+      </div>
+      <div class="card-content">
+        <h3>{{ summary.totalValue | currency:'USD':'symbol':'1.0-0' }}</h3>
+        <p>Total Value</p>
+      </div>
+    </div>
+    <div class="summary-card">
+      <div class="card-icon average">
+        <i class="icon-trending-up"></i>
+      </div>
+      <div class="card-content">
+        <h3>{{ summary.averageValue | currency:'USD':'symbol':'1.0-0' }}</h3>
+        <p>Average Value</p>
+      </div>
+    </div>
+    <div class="summary-card" (click)="filterForm.patchValue({ status: 'ACTIVE' }); applyFilters()">
+      <div class="card-icon active">
+        <i class="icon-check-circle"></i>
+      </div>
+      <div class="card-content">
+        <h3>{{ getActiveAssetsCount() | number }}</h3>
+        <p>Active Assets</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters Section -->
+  <div class="filters-section">
+    <div class="filters-header">
+      <h3><i class="icon-filter"></i> Filters</h3>
+      <button class="btn-link" (click)="clearFilters()" *ngIf="hasActiveFilters()">
+        <i class="icon-x"></i> Clear All
+      </button>
+    </div>
+    
+    <form [formGroup]="filterForm" class="filters-form">
+      <div class="filter-row">
+        <div class="form-group">
+          <label for="search"><i class="icon-search"></i> Search</label>
+          <input
+            type="text"
+            id="search"
+            formControlName="search"
+            placeholder="Search by asset ID or name..."
+            class="form-control"
+          />
+        </div>
+        
+        <div class="form-group">
+          <label for="type">Asset Type</label>
+          <select id="type" formControlName="type" class="form-control">
+            <option value="">All Types</option>
+            <option *ngFor="let type of assetTypes" [value]="type">{{ getAssetTypeLabel(type) }}</option>
+          </select>
+        </div>
+        
+        <div class="form-group">
+          <label for="status">Status</label>
+          <select id="status" formControlName="status" class="form-control">
+            <option value="">All Status</option>
+            <option *ngFor="let status of assetStatuses" [value]="status">{{ getStatusLabel(status) }}</option>
+          </select>
+        </div>
+        
+        <div class="form-group">
+          <label for="currency">Currency</label>
+          <select id="currency" formControlName="currency" class="form-control">
+            <option value="">All Currencies</option>
+            <option *ngFor="let currency of currencies" [value]="currency">{{ currency }}</option>
+          </select>
+        </div>
+      </div>
+      
+      <div class="filter-row">
+        <div class="form-group">
+          <label for="minValue">Min Value</label>
+          <input
+            type="number"
+            id="minValue"
+            formControlName="minValue"
+            placeholder="0"
+            class="form-control"
+          />
+        </div>
+        
+        <div class="form-group">
+          <label for="maxValue">Max Value</label>
+          <input
+            type="number"
+            id="maxValue"
+            formControlName="maxValue"
+            placeholder="No limit"
+            class="form-control"
+          />
+        </div>
+        
+        <div class="form-group">
+          <label for="portfolioId">Portfolio</label>
+          <select id="portfolioId" formControlName="portfolioId" class="form-control">
+            <option value="">All Portfolios</option>
+            <option *ngFor="let portfolio of portfolios" [value]="portfolio.id">{{ portfolio.name }}</option>
+          </select>
+        </div>
+        
+        <div class="form-group">
+          <div class="checkbox-group">
+            <label class="checkbox-label">
+              <input type="checkbox" formControlName="isEligible" />
+              <span class="checkmark"></span>
+              Eligible only
+            </label>
+          </div>
+        </div>
+      </div>
+      
+      <div class="filter-actions">
+        <button type="button" class="btn btn-secondary" (click)="clearFilters()">
+          <i class="icon-refresh"></i> Clear
+        </button>
+        <button type="button" class="btn btn-primary" (click)="applyFilters()">
+          <i class="icon-check"></i> Apply Filters
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Bulk Actions -->
+  <div class="bulk-actions" *ngIf="selectedAssets.size > 0">
+    <div class="selected-count">
+      <i class="icon-check-square"></i>
+      <span>{{ selectedAssets.size }} asset(s) selected</span>
+    </div>
+    <div class="bulk-buttons">
+      <button class="btn btn-secondary" (click)="bulkExport()">
+        <i class="icon-download"></i> Export Selected
+      </button>
+      <button class="btn btn-warning" (click)="bulkUpdateStatus()">
+        <i class="icon-edit"></i> Update Status
+      </button>
+      <button class="btn btn-danger" (click)="bulkDelete()">
+        <i class="icon-trash-2"></i> Delete Selected
+      </button>
+    </div>
+  </div>
+
+  <!-- Table Container -->
+  <div class="table-container">
+    <div class="table-controls">
+      <div class="results-info">
+        <span class="results-count">
+          Showing <strong>{{ filteredAssets.length }}</strong> of <strong>{{ allAssets.length }}</strong> assets
+        </span>
+      </div>
+      <div class="view-options">
+        <button 
+          class="view-toggle" 
+          [class.active]="viewMode === 'table'"
+          (click)="viewMode = 'table'"
+          title="Table View"
+        >
+          <i class="icon-list"></i>
+        </button>
+        <button 
+          class="view-toggle" 
+          [class.active]="viewMode === 'grid'"
+          (click)="viewMode = 'grid'"
+          title="Grid View"
+        >
+          <i class="icon-grid"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Loading State -->
+    <div class="loading-container" *ngIf="loading">
+      <div class="loading-spinner"></div>
+      <p>Loading assets...</p>
+    </div>
+
+    <!-- Error State -->
+    <div class="error-container" *ngIf="error && !loading">
+      <div class="error-icon">❌</div>
+      <h3>Failed to load assets</h3>
+      <p>{{ error }}</p>
+      <button class="btn btn-primary" (click)="loadAssets()">
+        <i class="icon-refresh"></i> Retry
+      </button>
+    </div>
+
+    <!-- Empty State -->
+    <div class="empty-state" *ngIf="!loading && !error && filteredAssets.length === 0">
+      <div class="empty-icon">📦</div>
+      <h3>No assets found</h3>
+      <p>{{ hasActiveFilters() ? 'Try adjusting your filters' : 'Get started by adding your first asset' }}</p>
+      <div class="empty-actions">
+        <button class="btn btn-primary" [routerLink]="['/assets/create']" *ngIf="!hasActiveFilters()">
+          <i class="icon-plus"></i> Add First Asset
+        </button>
+        <button class="btn btn-secondary" (click)="clearFilters()" *ngIf="hasActiveFilters()">
+          <i class="icon-refresh"></i> Clear Filters
+        </button>
+      </div>
+    </div>
+
+    <!-- Table View -->
+    <div class="table-wrapper" *ngIf="!loading && !error && filteredAssets.length > 0 && viewMode === 'table'">
+      <table class="assets-table">
+        <thead>
+          <tr>
+            <th class="checkbox-column">
+              <input 
+                type="checkbox" 
+                [checked]="isAllSelected()" 
+                [indeterminate]="isSomeSelected()"
+                (change)="toggleSelectAll()"
+              />
+            </th>
+            <th (click)="sort('assetId')" class="sortable">
+              Asset ID
+              <span class="sort-icon" [class.active]="sortBy === 'assetId'">
+                {{ sortBy === 'assetId' && sortDirection === 'asc' ? '↑' : '↓' }}
+              </span>
+            </th>
+            <th (click)="sort('name')" class="sortable">
+              Name
+              <span class="sort-icon" [class.active]="sortBy === 'name'">
+                {{ sortBy === 'name' && sortDirection === 'asc' ? '↑' : '↓' }}
+              </span>
+            </th>
+            <th (click)="sort('type')" class="sortable">
+              Type
+              <span class="sort-icon" [class.active]="sortBy === 'type'">
+                {{ sortBy === 'type' && sortDirection === 'asc' ? '↑' : '↓' }}
+              </span>
+            </th>
+            <th (click)="sort('marketValue')" class="sortable">
+              Market Value
+              <span class="sort-icon" [class.active]="sortBy === 'marketValue'">
+                {{ sortBy === 'marketValue' && sortDirection === 'asc' ? '↑' : '↓' }}
+              </span>
+            </th>
+            <th>Portfolio</th>
+            <th (click)="sort('status')" class="sortable">
+              Status
+              <span class="sort-icon" [class.active]="sortBy === 'status'">
+                {{ sortBy === 'status' && sortDirection === 'asc' ? '↑' : '↓' }}
+              </span>
+            </th>
+            <th (click)="sort('lastModifiedAt')" class="sortable">
+              Last Updated
+              <span class="sort-icon" [class.active]="sortBy === 'lastModifiedAt'">
+                {{ sortBy === 'lastModifiedAt' && sortDirection === 'asc' ? '↑' : '↓' }}
+              </span>
+            </th>
+            <th class="actions-column">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let asset of filteredAssets; trackBy: trackByAsset" class="asset-row">
+            <td class="checkbox-cell">
+              <input 
+                type="checkbox" 
+                [checked]="selectedAssets.has(asset.id!)"
+                (change)="toggleAssetSelection(asset.id!)"
+              />
+            </td>
+            <td class="asset-id">
+              <a [routerLink]="['/assets/view', asset.id]" class="asset-link">
+                {{ asset.assetId }}
+              </a>
+            </td>
+            <td class="asset-name">
+              {{ asset.name }}
+            </td>
+            <td class="asset-type">
+              <span class="type-badge" [class]="'type-' + asset.type.toLowerCase()">
+                {{ getAssetTypeLabel(asset.type) }}
+              </span>
+            </td>
+            <td class="asset-value">
+              <div class="value-cell">
+                <span class="market-value">{{ asset.marketValue | currency:asset.currency:'symbol':'1.2-2' }}</span>
+                <span class="adjusted-value" *ngIf="asset.adjustedValue !== asset.marketValue">
+                  Adj: {{ asset.adjustedValue | currency:asset.currency:'symbol':'1.2-2' }}
+                </span>
+              </div>
+            </td>
+            <td class="asset-portfolio">
+              <span *ngIf="asset.portfolioId" 
+                    class="portfolio-link" 
+                    (click)="navigateToPortfolio(asset.portfolioId)">
+                <i class="icon-folder"></i> {{ asset.portfolio?.name || 'Portfolio #' + asset.portfolioId }}
+              </span>
+              <span *ngIf="!asset.portfolioId" class="no-portfolio">
+                <i class="icon-minus"></i> Unassigned
+              </span>
+            </td>
+            <td class="asset-status">
+              <span class="status-badge" [class]="'status-' + asset.status.toLowerCase()">
+                {{ getStatusLabel(asset.status) }}
+              </span>
+              <span class="eligible-indicator" *ngIf="asset.isEligible" title="Eligible for pledging">✓</span>
+            </td>
+            <td class="asset-updated">{{ asset.lastModifiedAt | date:'short' }}</td>
+            <td class="asset-actions">
+              <div class="action-buttons">
+                <button 
+                  class="btn-icon btn-view" 
+                  [routerLink]="['/assets/view', asset.id]"
+                  title="View Details"
+                >
+                  <i class="icon-eye"></i>
+                </button>
+                <button 
+                  class="btn-icon btn-edit" 
+                  [routerLink]="['/assets/edit', asset.id]"
+                  title="Edit Asset"
+                >
+                  <i class="icon-edit"></i>
+                </button>
+                <button 
+                  class="btn-icon btn-danger" 
+                  (click)="deleteAsset(asset)"
+                  title="Delete Asset"
+                >
+                  <i class="icon-trash"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Grid View -->
+    <div class="grid-wrapper" *ngIf="!loading && !error && filteredAssets.length > 0 && viewMode === 'grid'">
+      <div class="assets-grid">
+        <div *ngFor="let asset of filteredAssets; trackBy: trackByAsset" class="asset-card">
+          <div class="card-header">
+            <input 
+              type="checkbox" 
+              [checked]="selectedAssets.has(asset.id!)"
+              (change)="toggleAssetSelection(asset.id!)"
+              class="card-checkbox"
+            />
+            <span class="status-badge" [class]="'status-' + asset.status.toLowerCase()">
+              {{ getStatusLabel(asset.status) }}
+            </span>
+          </div>
+          
+          <div class="card-content">
+            <h3 class="asset-name">{{ asset.name }}</h3>
+            <p class="asset-id">{{ asset.assetId }}</p>
+            
+            <div class="card-portfolio" *ngIf="asset.portfolioId" (click)="navigateToPortfolio(asset.portfolioId)">
+              <i class="icon-folder"></i> {{ asset.portfolio?.name || 'Portfolio #' + asset.portfolioId }}
+            </div>
+            <div class="card-portfolio unassigned" *ngIf="!asset.portfolioId">
+              <i class="icon-minus"></i> Unassigned
+            </div>
+            
+            <div class="asset-details">
+              <div class="detail-item">
+                <span class="label">Type:</span>
+                <span class="type-badge" [class]="'type-' + asset.type.toLowerCase()">
+                  {{ getAssetTypeLabel(asset.type) }}
+                </span>
+              </div>
+              
+              <div class="detail-item">
+                <span class="label">Value:</span>
+                <span class="value">{{ asset.marketValue | currency:asset.currency:'symbol':'1.2-2' }}</span>
+              </div>
+              
+              <div class="detail-item" *ngIf="asset.adjustedValue !== asset.marketValue">
+                <span class="label">Adjusted:</span>
+                <span class="value">{{ asset.adjustedValue | currency:asset.currency:'symbol':'1.2-2' }}</span>
+              </div>
+              
+              <div class="detail-item">
+                <span class="label">Updated:</span>
+                <span class="date">{{ asset.lastModifiedAt | date:'short' }}</span>
+              </div>
+
+              <div class="detail-item" *ngIf="asset.nearMaturity">
+                <span class="label">Maturity:</span>
+                <span class="maturity-warning">{{ asset.daysToMaturity }} days</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="card-actions">
+            <button 
+              class="btn btn-sm btn-secondary" 
+              [routerLink]="['/assets/view', asset.id]"
+            >
+              <i class="icon-eye"></i> View
+            </button>
+            <button 
+              class="btn btn-sm btn-primary" 
+              [routerLink]="['/assets/edit', asset.id]"
+            >
+              <i class="icon-edit"></i> Edit
+            </button>
+            <button 
+              class="btn btn-sm btn-danger" 
+              (click)="deleteAsset(asset)"
+            >
+              <i class="icon-trash"></i> Delete
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal" *ngIf="showDeleteModal" (click)="closeDeleteModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Confirm Delete</h3>
+      <button class="modal-close" (click)="closeDeleteModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <p>Are you sure you want to delete this asset?</p>
+      <p><strong>{{ assetToDelete?.name }}</strong> ({{ assetToDelete?.assetId }})</p>
+      <p class="warning">⚠️ This action cannot be undone.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" (click)="closeDeleteModal()">Cancel</button>
+      <button class="btn btn-danger" (click)="confirmDelete()">
+        <i class="icon-trash"></i> Delete
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Bulk Status Update Modal -->
+<div class="modal" *ngIf="showBulkStatusModal" (click)="closeBulkStatusModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Update Status</h3>
+      <button class="modal-close" (click)="closeBulkStatusModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <p>Select a new status for <strong>{{ selectedAssets.size }}</strong> selected asset(s):</p>
+      
+      <div class="form-group">
+        <label for="bulkStatus">New Status</label>
+        <select id="bulkStatus" [(ngModel)]="bulkStatusValue" class="form-control">
+          <option value="">Select status</option>
+          <option *ngFor="let status of assetStatuses" [value]="status">
+            {{ getStatusLabel(status) }}
+          </option>
+        </select>
+      </div>
+      
+      <div class="selected-assets-list">
+        <h4>Assets to update:</h4>
+        <ul>
+          <li *ngFor="let asset of getSelectedAssetsList()">
+            <span class="asset-name-bold">{{ asset.name }}</span>
+            <span class="asset-id-subtle">({{ asset.assetId }})</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" (click)="closeBulkStatusModal()">Cancel</button>
+      <button 
+        class="btn btn-primary" 
+        [disabled]="!bulkStatusValue"
+        (click)="confirmBulkStatusUpdate()"
+      >
+        <i class="icon-check"></i> Update Status
+      </button>
+    </div>
+  </div>
+</div>

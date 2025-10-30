@@ -1,0 +1,308 @@
+<!-- src/app/features/reports/report-generate/report-generate.component.html -->
+<div class="report-generate-container">
+  <div class="header">
+    <div class="header-content">
+      <button class="btn-back" (click)="onCancel()">
+        <i class="icon-arrow-left"></i>
+      </button>
+      <h1>Generate Report</h1>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-outline" (click)="resetForm()" [disabled]="generating">
+        <i class="icon-refresh-cw"></i> Reset
+      </button>
+    </div>
+  </div>
+
+  <!-- Error Message -->
+  <div class="alert alert-error" *ngIf="error">
+    <i class="icon-alert-circle"></i>
+    {{ error }}
+  </div>
+
+  <!-- Quick Actions Section -->
+  <div class="quick-actions-section">
+    <h2>Quick Actions</h2>
+    <p class="section-description">Generate common reports with predefined settings</p>
+    
+    <div class="quick-actions-grid">
+      <div 
+        class="quick-action-card" 
+        [class]="getQuickActionClass(action.color)"
+        *ngFor="let action of quickActions"
+        (click)="onQuickAction(action)">
+        
+        <div class="quick-action-header">
+          <i [class]="action.icon"></i>
+          <h3>{{ action.title }}</h3>
+        </div>
+        
+        <p class="quick-action-description">{{ action.description }}</p>
+        
+        <div class="quick-action-footer">
+          <span class="portfolio-requirement" *ngIf="action.requiresPortfolio">
+            <i class="icon-briefcase"></i>
+            Requires Portfolio
+          </span>
+          <span class="no-portfolio-requirement" *ngIf="!action.requiresPortfolio">
+            <i class="icon-globe"></i>
+            System-wide
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Advanced Form Section -->
+  <div class="form-section">
+    <div class="form-header">
+      <h2>Advanced Configuration</h2>
+      <p class="section-description">Customize your report with specific parameters</p>
+    </div>
+
+    <form [formGroup]="reportForm" (ngSubmit)="onSubmit()" class="report-form">
+      
+      <!-- Basic Information -->
+      <div class="form-group-section">
+        <h3 class="section-title">Basic Information</h3>
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label for="name">Report Name *</label>
+            <input 
+              type="text" 
+              id="name"
+              formControlName="name"
+              class="form-input"
+              [class.error]="isFieldInvalid('name')"
+              placeholder="Enter report name">
+            <div class="field-error" *ngIf="getFieldError('name')">
+              {{ getFieldError('name') }}
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="type">Report Type *</label>
+            <select 
+              id="type"
+              formControlName="type"
+              class="form-select"
+              [class.error]="isFieldInvalid('type')">
+              <option value="">Select report type</option>
+              <option *ngFor="let type of reportTypes" [value]="type">
+                {{ ReportTypeLabels[type] }}
+              </option>
+            </select>
+            <div class="field-error" *ngIf="getFieldError('type')">
+              {{ getFieldError('type') }}
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="description">Description</label>
+          <textarea 
+            id="description"
+            formControlName="description"
+            class="form-textarea"
+            rows="3"
+            placeholder="Enter report description (optional)"></textarea>
+        </div>
+      </div>
+
+      <!-- Portfolio Selection -->
+      <div class="form-group-section" *ngIf="reportForm.get('type')?.value && doesTypeRequirePortfolio(reportForm.get('type')?.value)">
+        <h3 class="section-title">Portfolio Selection</h3>
+        
+        <div class="portfolio-selection">
+          <div class="form-group" *ngIf="portfolios.length > 0">
+            <label for="portfolioId">Select Portfolio *</label>
+            <select 
+              id="portfolioId"
+              formControlName="portfolioId"
+              class="form-select"
+              [class.error]="isFieldInvalid('portfolioId')">
+              <option value="">Choose a portfolio</option>
+              <option *ngFor="let portfolio of portfolios" [value]="portfolio.id">
+                {{ portfolio.name }} ({{ portfolio.totalValue | currency }})
+              </option>
+            </select>
+            <div class="selected-portfolio-info" *ngIf="getSelectedPortfolioName()">
+              <i class="icon-info"></i>
+              Selected: {{ getSelectedPortfolioName() }}
+            </div>
+          </div>
+
+          <div class="no-portfolios" *ngIf="portfolios.length === 0 && !loading">
+            <i class="icon-alert-triangle"></i>
+            <p>No portfolios available. You need to create a portfolio first.</p>
+            <button type="button" class="btn btn-outline" routerLink="/portfolios/new">
+              <i class="icon-plus"></i> Create Portfolio
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Output Settings -->
+      <div class="form-group-section">
+        <h3 class="section-title">Output Settings</h3>
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label for="format">Format</label>
+            <select id="format" formControlName="format" class="form-select">
+              <option *ngFor="let format of formatOptions" [value]="format">
+                {{ format }}
+              </option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="scheduleDate">Schedule Date (Optional)</label>
+            <input 
+              type="datetime-local" 
+              id="scheduleDate"
+              formControlName="scheduleDate"
+              class="form-input">
+            <small class="field-hint">Leave empty to generate immediately</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- Advanced Parameters -->
+      <div class="form-group-section" formGroupName="parameters">
+        <h3 class="section-title">Advanced Parameters</h3>
+        
+        <div class="parameters-grid">
+          <div class="form-group">
+            <label class="checkbox-label">
+              <input type="checkbox" formControlName="includeCharts">
+              <span class="checkmark"></span>
+              Include Charts & Visualizations
+            </label>
+          </div>
+
+          <div class="form-group">
+            <label class="checkbox-label">
+              <input type="checkbox" formControlName="includeDetailedBreakdown">
+              <span class="checkmark"></span>
+              Include Detailed Breakdown
+            </label>
+          </div>
+
+          <div class="form-group">
+            <label class="checkbox-label">
+              <input type="checkbox" formControlName="includeBenchmarks">
+              <span class="checkmark"></span>
+              Include Benchmark Comparisons
+            </label>
+          </div>
+
+          <div class="form-group">
+            <label for="dateRange">Date Range (Days)</label>
+            <select id="dateRange" formControlName="dateRange" class="form-select">
+              <option value="7">Last 7 days</option>
+              <option value="30">Last 30 days</option>
+              <option value="90">Last 90 days</option>
+              <option value="365">Last year</option>
+              <option value="all">All time</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="currency">Currency</label>
+            <select id="currency" formControlName="currency" class="form-select">
+              <option value="USD">USD</option>
+              <option value="EUR">EUR</option>
+              <option value="GBP">GBP</option>
+              <option value="JPY">JPY</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Form Actions -->
+      <div class="form-actions">
+        <button 
+          type="button" 
+          class="btn btn-outline" 
+          (click)="onCancel()"
+          [disabled]="generating">
+          Cancel
+        </button>
+        
+        <button 
+          type="submit" 
+          class="btn btn-primary"
+          [disabled]="reportForm.invalid || generating">
+          
+          <div class="btn-content" *ngIf="!generating">
+            <i class="icon-play"></i>
+            Generate Report
+          </div>
+          
+          <div class="btn-content" *ngIf="generating">
+            <div class="spinner-small"></div>
+            Generating...
+          </div>
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Quick Portfolio Actions -->
+  <div class="portfolio-actions-section" *ngIf="portfolios.length > 0">
+    <h2>Quick Portfolio Reports</h2>
+    <p class="section-description">Generate reports for specific portfolios</p>
+    
+    <div class="portfolio-cards">
+      <div class="portfolio-card" *ngFor="let portfolio of portfolios">
+        <div class="portfolio-header">
+          <h4>{{ portfolio.name }}</h4>
+          <span class="portfolio-value">{{ portfolio.totalValue | currency }}</span>
+        </div>
+        
+        <div class="portfolio-stats">
+          <div class="stat">
+            <span class="stat-label">Assets</span>
+            <span class="stat-value">{{ portfolio.assetCount }}</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Margin</span>
+            <span class="stat-value">{{ portfolio.totalMargin | currency }}</span>
+          </div>
+        </div>
+
+        <div class="portfolio-actions">
+          <button 
+            class="btn btn-small btn-outline" 
+            (click)="generatePortfolioSummary(portfolio.id)"
+            [disabled]="generating">
+            <i class="icon-pie-chart"></i>
+            Summary
+          </button>
+          <button 
+            class="btn btn-small btn-outline" 
+            (click)="generateRiskAnalysis(portfolio.id)"
+            [disabled]="generating">
+            <i class="icon-trending-down"></i>
+            Risk
+          </button>
+          <button 
+            class="btn btn-small btn-outline" 
+            (click)="generateMarginReport(portfolio.id)"
+            [disabled]="generating">
+            <i class="icon-dollar-sign"></i>
+            Margin
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div class="loading-container" *ngIf="loading">
+    <div class="spinner"></div>
+    <p>Loading portfolios...</p>
+  </div>
+</div>

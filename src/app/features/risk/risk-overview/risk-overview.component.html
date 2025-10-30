@@ -1,0 +1,256 @@
+<!-- src/app/features/risk/risk-overview/risk-overview.component.html -->
+<div class="risk-overview-container">
+  
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="header-left">
+      <h1 class="page-title">Risk Management</h1>
+      <p class="page-subtitle">Monitor and analyze portfolio risk metrics</p>
+    </div>
+    <div class="header-actions">
+      <button 
+        mat-icon-button 
+        (click)="onRefresh()" 
+        [disabled]="loading"
+        matTooltip="Refresh Data"
+        class="refresh-btn">
+        <mat-icon [class.spinning]="loading">refresh</mat-icon>
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div class="loading-container" *ngIf="loading">
+    <mat-spinner diameter="50"></mat-spinner>
+    <p>Loading risk data...</p>
+  </div>
+
+  <!-- Error State -->
+  <div class="error-container" *ngIf="error && !loading">
+    <mat-icon color="warn">error</mat-icon>
+    <p>{{ error }}</p>
+    <button mat-raised-button color="primary" (click)="onRefresh()">
+      <mat-icon>refresh</mat-icon>
+      Retry
+    </button>
+  </div>
+
+  <!-- Risk Overview Content -->
+  <div class="risk-content" *ngIf="riskOverview && !loading">
+    
+    <!-- Summary Cards -->
+    <div class="summary-cards">
+      <!-- Total Portfolios Card -->
+      <mat-card class="summary-card">
+        <mat-card-content>
+          <div class="card-icon portfolios">
+            <mat-icon>account_balance_wallet</mat-icon>
+          </div>
+          <div class="card-details">
+            <p class="card-label">Total Portfolios</p>
+            <h2 class="card-value">{{ riskOverview.totalPortfolios }}</h2>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- High Risk Portfolios Card -->
+      <mat-card class="summary-card high-risk">
+        <mat-card-content>
+          <div class="card-icon high-risk">
+            <mat-icon>warning</mat-icon>
+          </div>
+          <div class="card-details">
+            <p class="card-label">High Risk Portfolios</p>
+            <h2 class="card-value">{{ riskOverview.highRiskPortfolios }}</h2>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- Total Value at Risk Card -->
+      <mat-card class="summary-card var">
+        <mat-card-content>
+          <div class="card-icon var">
+            <mat-icon>trending_down</mat-icon>
+          </div>
+          <div class="card-details">
+            <p class="card-label">Total Value at Risk</p>
+            <h2 class="card-value">{{ formatCurrency(riskOverview.totalValueAtRisk) }}</h2>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- Average Risk Score Card -->
+      <mat-card class="summary-card score">
+        <mat-card-content>
+          <div class="card-icon score">
+            <mat-icon>speed</mat-icon>
+          </div>
+          <div class="card-details">
+            <p class="card-label">Average Risk Score</p>
+            <h2 class="card-value">{{ formatPercentage(riskOverview.averageRiskScore) }}</h2>
+            <mat-chip [color]="getRiskRatingColor(riskOverview.overallRiskRating)" selected class="rating-chip">
+              {{ riskOverview.overallRiskRating }}
+            </mat-chip>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <!-- Risk Distribution Chart Card -->
+    <mat-card class="distribution-card">
+      <mat-card-header>
+        <mat-icon mat-card-avatar>pie_chart</mat-icon>
+        <mat-card-title>Risk Distribution</mat-card-title>
+        <mat-card-subtitle>Portfolios by risk level</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="distribution-grid">
+          <div class="distribution-item low">
+            <mat-icon>check_circle</mat-icon>
+            <div class="distribution-details">
+              <span class="distribution-count">{{ riskOverview.riskDistribution.low }}</span>
+              <span class="distribution-label">Low Risk</span>
+            </div>
+          </div>
+          
+          <div class="distribution-item medium">
+            <mat-icon>warning</mat-icon>
+            <div class="distribution-details">
+              <span class="distribution-count">{{ riskOverview.riskDistribution.medium }}</span>
+              <span class="distribution-label">Medium Risk</span>
+            </div>
+          </div>
+          
+          <div class="distribution-item high">
+            <mat-icon>error</mat-icon>
+            <div class="distribution-details">
+              <span class="distribution-count">{{ riskOverview.riskDistribution.high }}</span>
+              <span class="distribution-label">High Risk</span>
+            </div>
+          </div>
+          
+          <div class="distribution-item critical">
+            <mat-icon>dangerous</mat-icon>
+            <div class="distribution-details">
+              <span class="distribution-count">{{ riskOverview.riskDistribution.critical }}</span>
+              <span class="distribution-label">Critical Risk</span>
+            </div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- Portfolio Risks Table -->
+    <mat-card class="table-card">
+      <mat-card-header>
+        <mat-icon mat-card-avatar>assessment</mat-icon>
+        <mat-card-title>Portfolio Risk Analysis</mat-card-title>
+        <mat-card-subtitle>Detailed risk metrics for all portfolios</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="table-container">
+          <table mat-table [dataSource]="riskOverview.portfolioRisks" class="risk-table" matSort>
+            
+            <!-- Portfolio Name Column -->
+            <ng-container matColumnDef="portfolioName">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>Portfolio</th>
+              <td mat-cell *matCellDef="let portfolio">
+                <div class="portfolio-cell">
+                  <strong>{{ portfolio.portfolioName }}</strong>
+                </div>
+              </td>
+            </ng-container>
+
+            <!-- Portfolio Type Column -->
+            <ng-container matColumnDef="portfolioType">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>Type</th>
+              <td mat-cell *matCellDef="let portfolio">
+                <mat-chip>{{ portfolio.portfolioType }}</mat-chip>
+              </td>
+            </ng-container>
+
+            <!-- Total Value Column -->
+            <ng-container matColumnDef="totalValue">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>Total Value</th>
+              <td mat-cell *matCellDef="let portfolio">
+                {{ formatCurrency(portfolio.totalValue) }}
+              </td>
+            </ng-container>
+
+            <!-- Risk Score Column -->
+            <ng-container matColumnDef="riskScore">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>Risk Score</th>
+              <td mat-cell *matCellDef="let portfolio">
+                <span class="risk-score">{{ formatPercentage(portfolio.riskScore) }}</span>
+              </td>
+            </ng-container>
+
+            <!-- Risk Rating Column -->
+            <ng-container matColumnDef="riskRating">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>Rating</th>
+              <td mat-cell *matCellDef="let portfolio">
+                <mat-chip [color]="getRiskRatingColor(portfolio.riskRating)" selected>
+                  <mat-icon>{{ getRiskRatingIcon(portfolio.riskRating) }}</mat-icon>
+                  {{ portfolio.riskRating }}
+                </mat-chip>
+              </td>
+            </ng-container>
+
+            <!-- Value at Risk Column -->
+            <ng-container matColumnDef="valueAtRisk">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>VaR</th>
+              <td mat-cell *matCellDef="let portfolio">
+                <span class="var-value">{{ formatCurrency(portfolio.valueAtRisk) }}</span>
+              </td>
+            </ng-container>
+
+            <!-- Volatility Column -->
+            <ng-container matColumnDef="volatility">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>Volatility</th>
+              <td mat-cell *matCellDef="let portfolio">
+                {{ formatPercentage(portfolio.volatility) }}
+              </td>
+            </ng-container>
+
+            <!-- Actions Column -->
+            <ng-container matColumnDef="actions">
+              <th mat-header-cell *matHeaderCellDef>Actions</th>
+              <td mat-cell *matCellDef="let portfolio">
+                <button 
+                  mat-icon-button 
+                  (click)="viewPortfolioRisk(portfolio.portfolioId)"
+                  matTooltip="View Risk Details"
+                  color="primary">
+                  <mat-icon>analytics</mat-icon>
+                </button>
+                <button 
+                  mat-icon-button 
+                  (click)="viewPortfolio(portfolio.portfolioId)"
+                  matTooltip="View Portfolio"
+                  color="accent">
+                  <mat-icon>visibility</mat-icon>
+                </button>
+              </td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="table-row"></tr>
+          </table>
+        </div>
+
+        <!-- No Data State -->
+        <div class="no-data" *ngIf="!riskOverview.portfolioRisks || riskOverview.portfolioRisks.length === 0">
+          <mat-icon>info</mat-icon>
+          <p>No portfolios found</p>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- Last Updated -->
+    <div class="last-updated">
+      <mat-icon>schedule</mat-icon>
+      Last updated: {{ getTimeAgo(riskOverview.lastUpdated) }}
+    </div>
+  </div>
+
+</div>

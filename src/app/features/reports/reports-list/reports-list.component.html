@@ -1,0 +1,255 @@
+<!-- src/app/features/reports/reports-list/reports-list.component.html -->
+<div class="reports-list-container">
+  <div class="header">
+    <h1>Reports</h1>
+    <div class="header-actions">
+      <button class="btn btn-secondary" (click)="viewStatistics()">
+        <i class="icon-bar-chart"></i> Statistics
+      </button>
+      <button class="btn btn-primary" (click)="generateReport()">
+        <i class="icon-plus"></i> Generate Report
+      </button>
+    </div>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="summary-cards" *ngIf="reports.length > 0">
+    <div class="summary-card">
+      <div class="card-icon total-reports">
+        <i class="icon-file-text"></i>
+      </div>
+      <div class="card-content">
+        <p class="card-label">Total Reports</p>
+        <h3 class="card-value">{{ getTotalReports() }}</h3>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="card-icon generated-reports">
+        <i class="icon-check-circle"></i>
+      </div>
+      <div class="card-content">
+        <p class="card-label">Generated</p>
+        <h3 class="card-value">{{ getGeneratedReports() }}</h3>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="card-icon pending-reports">
+        <i class="icon-clock"></i>
+      </div>
+      <div class="card-content">
+        <p class="card-label">Pending</p>
+        <h3 class="card-value">{{ getPendingReports() }}</h3>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="card-icon recent-reports">
+        <i class="icon-calendar"></i>
+      </div>
+      <div class="card-content">
+        <p class="card-label">Recent (7 days)</p>
+        <h3 class="card-value">{{ getRecentReports() }}</h3>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters-section">
+    <div class="filters-container">
+      <div class="search-filter">
+        <i class="icon-search"></i>
+        <input 
+          type="text" 
+          placeholder="Search reports..." 
+          [(ngModel)]="searchTerm" 
+          (input)="onSearchChange()"
+          class="search-input">
+      </div>
+
+      <div class="filter-group">
+        <select [(ngModel)]="selectedType" (change)="onTypeChange()" class="filter-select">
+          <option value="">All Types</option>
+          <option *ngFor="let type of reportTypes" [value]="type">
+            {{ ReportTypeLabels[type] }}
+          </option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <select [(ngModel)]="selectedStatus" (change)="onStatusChange()" class="filter-select">
+          <option value="">All Status</option>
+          <option *ngFor="let status of statusOptions" [value]="status">
+            {{ status }}
+          </option>
+        </select>
+      </div>
+
+      <button class="btn btn-outline" (click)="clearFilters()">
+        <i class="icon-x"></i> Clear
+      </button>
+    </div>
+  </div>
+
+  <!-- Bulk Actions Bar -->
+  <div class="bulk-actions-bar" *ngIf="getSelectedCount() > 0">
+    <div class="selection-info">
+      <i class="icon-check-square"></i>
+      <span>{{ getSelectedCount() }} reports selected</span>
+    </div>
+    <div class="bulk-actions">
+      <button class="btn btn-outline" (click)="downloadSelectedReports()">
+        <i class="icon-download"></i> Download
+      </button>
+      <button class="btn btn-outline btn-danger" (click)="deleteSelectedReports()">
+        <i class="icon-trash"></i> Delete
+      </button>
+    </div>
+  </div>
+
+  <!-- Error Message -->
+  <div class="alert alert-error" *ngIf="error">
+    <i class="icon-alert-circle"></i>
+    {{ error }}
+  </div>
+
+  <!-- Loading State -->
+  <div class="loading-container" *ngIf="loading">
+    <div class="spinner"></div>
+    <p>Loading reports...</p>
+  </div>
+
+  <!-- Reports Table -->
+  <div class="reports-table-container" *ngIf="!loading && filteredReports.length > 0">
+    <div class="table-header">
+      <div class="table-controls">
+        <label class="select-all-checkbox">
+          <input 
+            type="checkbox" 
+            [checked]="selectAll" 
+            (change)="toggleSelectAll()">
+          <span class="checkmark"></span>
+          Select All
+        </label>
+      </div>
+    </div>
+
+    <div class="reports-table">
+      <div class="table-header-row">
+        <div class="table-cell select-cell">Select</div>
+        <div class="table-cell name-cell">Name</div>
+        <div class="table-cell type-cell">Type</div>
+        <div class="table-cell status-cell">Status</div>
+        <div class="table-cell date-cell">Created</div>
+        <div class="table-cell size-cell">Size</div>
+        <div class="table-cell actions-cell">Actions</div>
+      </div>
+
+      <div class="table-row" *ngFor="let report of filteredReports">
+        <div class="table-cell select-cell">
+          <label class="checkbox">
+            <input 
+              type="checkbox" 
+              [checked]="isReportSelected(report.id)"
+              (change)="toggleReportSelection(report.id)">
+            <span class="checkmark"></span>
+          </label>
+        </div>
+
+        <div class="table-cell name-cell" (click)="viewReport(report.id)">
+          <div class="report-name-container">
+            <i [class]="getReportTypeIcon(report.type)"></i>
+            <div class="report-info">
+              <div class="report-name">{{ report.name }}</div>
+              <div class="report-description" *ngIf="report.description">
+                {{ report.description }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-cell type-cell">
+          <span class="type-badge" [class]="getTypeClass(report.type)">
+            {{ report.typeName }}
+          </span>
+        </div>
+
+        <div class="table-cell status-cell">
+          <span class="status-badge" [class]="getStatusClass(report.status)">
+            <i class="status-icon" 
+               [class.icon-check-circle]="report.status === 'GENERATED'"
+               [class.icon-clock]="report.status === 'PENDING'"
+               [class.icon-x-circle]="report.status === 'FAILED'"
+               [class.icon-loader]="report.status === 'IN_PROGRESS'"></i>
+            {{ report.status }}
+          </span>
+        </div>
+
+        <div class="table-cell date-cell">
+          <div class="date-info">
+            <div class="created-date">{{ formatDate(report.createdAt) }}</div>
+            <div class="user-info">by {{ report.userFullName || report.userName }}</div>
+          </div>
+        </div>
+
+        <div class="table-cell size-cell">
+          <span *ngIf="report.fileSizeBytes; else noSize">
+            {{ formatFileSize(report.fileSizeBytes) }}
+          </span>
+          <ng-template #noSize>
+            <span class="no-size">-</span>
+          </ng-template>
+        </div>
+
+        <div class="table-cell actions-cell">
+          <div class="action-buttons">
+            <button 
+              class="btn-icon" 
+              (click)="viewReport(report.id)" 
+              title="View">
+              <i class="icon-eye"></i>
+            </button>
+            <button 
+              class="btn-icon" 
+              (click)="downloadReport(report)" 
+              [disabled]="!isReportDownloadable(report)"
+              title="Download">
+              <i class="icon-download"></i>
+            </button>
+            <button 
+              class="btn-icon btn-danger" 
+              (click)="deleteReport(report)" 
+              title="Delete">
+              <i class="icon-trash"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Empty State -->
+  <div class="empty-state" *ngIf="!loading && filteredReports.length === 0 && reports.length === 0">
+    <div class="empty-icon">
+      <i class="icon-file-text"></i>
+    </div>
+    <h2>No Reports Yet</h2>
+    <p>Generate your first report to start analyzing your portfolio data.</p>
+    <button class="btn btn-primary" (click)="generateReport()">
+      <i class="icon-plus"></i> Generate Your First Report
+    </button>
+  </div>
+
+  <!-- No Search Results -->
+  <div class="empty-state" *ngIf="!loading && filteredReports.length === 0 && reports.length > 0">
+    <div class="empty-icon">
+      <i class="icon-search"></i>
+    </div>
+    <h2>No Reports Found</h2>
+    <p>Try adjusting your search criteria or filters.</p>
+    <button class="btn btn-outline" (click)="clearFilters()">
+      <i class="icon-refresh-cw"></i> Clear Filters
+    </button>
+  </div>
+</div>

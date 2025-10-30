@@ -1,0 +1,308 @@
+<!-- File: src/app/features/margin-calls/margin-call-detail/margin-call-detail.component.html -->
+<!-- Detailed view template for individual margin calls -->
+
+<div class="margin-call-detail-container">
+  <!-- Header Section -->
+  <div class="header-section">
+    <div class="header-left">
+      <button mat-icon-button (click)="goBack()" class="back-button">
+        <mat-icon>arrow_back</mat-icon>
+      </button>
+      <h2 class="page-title">
+        <mat-icon>account_balance</mat-icon>
+        Margin Call Details
+      </h2>
+    </div>
+    
+    <div class="header-actions">
+      <button mat-raised-button color="primary" (click)="refreshData()" 
+              [disabled]="loading$ | async">
+        <mat-icon>refresh</mat-icon>
+        Refresh
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading Indicator -->
+  <div *ngIf="loading$ | async" class="loading-container">
+    <mat-spinner diameter="50"></mat-spinner>
+    <p>Loading margin call details...</p>
+  </div>
+
+  <!-- Error Message -->
+  <div *ngIf="error$ | async as error" class="error-container">
+    <mat-icon color="warn">error</mat-icon>
+    <span>{{ error }}</span>
+    <button mat-button color="primary" (click)="refreshData()">Retry</button>
+  </div>
+
+  <!-- Main Content -->
+  <div *ngIf="marginCall && !(loading$ | async)" class="content-section">
+    
+    <!-- Overview Card -->
+    <mat-card class="overview-card">
+      <mat-card-header>
+        <mat-card-title>
+          <div class="card-title-content">
+            <span>Margin Call Overview</span>
+            <div class="status-chips">
+              <mat-chip [style.backgroundColor]="getStatusColor(marginCall.status)"
+                       [style.color]="'white'"
+                       class="status-chip">
+                {{ marginCall.status }}
+              </mat-chip>
+              <mat-chip [style.backgroundColor]="getUrgencyColor()"
+                       [style.color]="'white'"
+                       class="urgency-chip">
+                {{ getUrgencyLevel() }}
+              </mat-chip>
+            </div>
+          </div>
+        </mat-card-title>
+      </mat-card-header>
+      
+      <mat-card-content>
+        <div class="overview-grid">
+          <div class="overview-item">
+            <label>Margin Call ID</label>
+            <span class="value">#{{ marginCall.id }}</span>
+          </div>
+          
+          <div class="overview-item">
+            <label>Portfolio</label>
+            <span class="value portfolio-name">{{ marginCall.portfolio.name }}</span>
+          </div>
+          
+          <div class="overview-item">
+            <label>Created Date</label>
+            <span class="value">{{ formatDate(marginCall.createdAt) }}</span>
+          </div>
+          
+          <div class="overview-item">
+            <label>Due Date</label>
+            <span class="value" [class.overdue]="isOverdue()">
+              {{ formatDateOnly(marginCall.dueDate) }}
+            </span>
+          </div>
+          
+          <div class="overview-item" *ngIf="!isOverdue()">
+            <label>Days Until Due</label>
+            <span class="value">{{ getDaysUntilDue() }} days</span>
+          </div>
+          
+          <div class="overview-item" *ngIf="isOverdue()">
+            <label>Status</label>
+            <span class="value overdue-text">OVERDUE</span>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- Financial Details Card -->
+    <mat-card class="financial-card">
+      <mat-card-header>
+        <mat-card-title>
+          <mat-icon>account_balance_wallet</mat-icon>
+          Financial Details
+        </mat-card-title>
+      </mat-card-header>
+      
+      <mat-card-content>
+        <div class="financial-grid">
+          <!-- Required Margin -->
+          <div class="financial-item">
+            <div class="financial-label">
+              <mat-icon>request_quote</mat-icon>
+              <span>Required Margin</span>
+            </div>
+            <div class="financial-value required">
+              {{ formatCurrency(marginCall.requiredMargin) }}
+            </div>
+          </div>
+
+          <!-- Current Margin -->
+          <div class="financial-item">
+            <div class="financial-label">
+              <mat-icon>account_balance</mat-icon>
+              <span>Current Margin</span>
+            </div>
+            <div class="financial-value current">
+              {{ formatCurrency(marginCall.currentMargin) }}
+            </div>
+          </div>
+
+          <!-- Shortfall -->
+          <div class="financial-item highlight">
+            <div class="financial-label">
+              <mat-icon>warning</mat-icon>
+              <span>Shortfall</span>
+            </div>
+            <div class="financial-value shortfall">
+              {{ formatCurrency(marginCall.shortfall) }}
+            </div>
+          </div>
+        </div>
+
+        <mat-divider class="financial-divider"></mat-divider>
+
+        <!-- Coverage Analysis -->
+        <div class="coverage-section">
+          <h4>Coverage Analysis</h4>
+          
+          <div class="coverage-item">
+            <div class="coverage-label">
+              <span>Coverage Ratio</span>
+              <span class="coverage-percentage">{{ getCoveragePercentage().toFixed(1) }}%</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" 
+                   [style.width.%]="getCoveragePercentage()"
+                   [class.low-coverage]="getCoveragePercentage() < 80"
+                   [class.medium-coverage]="getCoveragePercentage() >= 80 && getCoveragePercentage() < 95"
+                   [class.good-coverage]="getCoveragePercentage() >= 95">
+              </div>
+            </div>
+          </div>
+          
+          <div class="coverage-item">
+            <div class="coverage-label">
+              <span>Shortfall Percentage</span>
+              <span class="coverage-percentage">{{ getShortfallPercentage().toFixed(1) }}%</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill shortfall-fill" 
+                   [style.width.%]="getShortfallPercentage()">
+              </div>
+            </div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- Portfolio Information Card -->
+    <mat-card class="portfolio-card">
+      <mat-card-header>
+        <mat-card-title>
+          <mat-icon>folder</mat-icon>
+          Portfolio Information
+        </mat-card-title>
+      </mat-card-header>
+      
+      <mat-card-content>
+        <div class="portfolio-info">
+          <div class="info-item">
+            <label>Portfolio Name</label>
+            <span class="value">{{ marginCall.portfolio.name }}</span>
+          </div>
+          
+          <div class="info-item">
+            <label>Portfolio ID</label>
+            <span class="value">#{{ marginCall.portfolio.id }}</span>
+          </div>
+          
+          <div class="info-item">
+            <label>Portfolio Owner</label>
+            <span class="value">{{ marginCall.portfolio.user.fullName }}</span>
+          </div>
+          
+          <div class="info-item">
+            <label>Username</label>
+            <span class="value">{{ marginCall.portfolio.user.username }}</span>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- Recommended Actions Card -->
+    <mat-card class="actions-card">
+      <mat-card-header>
+        <mat-card-title>
+          <mat-icon>lightbulb</mat-icon>
+          Recommended Actions
+        </mat-card-title>
+      </mat-card-header>
+      
+      <mat-card-content>
+        <div class="recommendation-box" [class.urgent]="isOverdue()">
+          <mat-icon class="recommendation-icon">{{ isOverdue() ? 'emergency' : 'info' }}</mat-icon>
+          <p>{{ getRecommendedAction() }}</p>
+        </div>
+        
+        <div class="action-buttons">
+          <button mat-raised-button 
+                  color="accent"
+                  (click)="acknowledgeMarginCall()"
+                  [disabled]="!canAcknowledge()"
+                  *ngIf="canAcknowledge()">
+            <mat-icon>thumb_up</mat-icon>
+            Acknowledge Margin Call
+          </button>
+          
+          <button mat-raised-button 
+                  color="primary"
+                  (click)="resolveMarginCall()"
+                  [disabled]="!canResolve()"
+                  *ngIf="canResolve()">
+            <mat-icon>check_circle</mat-icon>
+            Resolve Margin Call
+          </button>
+          
+          <button mat-stroked-button 
+                  color="primary"
+                  routerLink="/portfolios/{{ marginCall.portfolio.id }}">
+            <mat-icon>folder_open</mat-icon>
+            View Portfolio
+          </button>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- Timeline Card -->
+    <mat-card class="timeline-card">
+      <mat-card-header>
+        <mat-card-title>
+          <mat-icon>timeline</mat-icon>
+          Timeline
+        </mat-card-title>
+      </mat-card-header>
+      
+      <mat-card-content>
+        <div class="timeline">
+          <div class="timeline-item completed">
+            <div class="timeline-marker"></div>
+            <div class="timeline-content">
+              <h4>Margin Call Created</h4>
+              <p>{{ formatDate(marginCall.createdAt) }}</p>
+            </div>
+          </div>
+          
+          <div class="timeline-item" 
+               [class.completed]="marginCall.status === 'ACKNOWLEDGED' || marginCall.status === 'RESOLVED'"
+               [class.current]="marginCall.status === 'PENDING'">
+            <div class="timeline-marker"></div>
+            <div class="timeline-content">
+              <h4>Acknowledgment</h4>
+              <p *ngIf="marginCall.status === 'PENDING'">Pending acknowledgment</p>
+              <p *ngIf="marginCall.status === 'ACKNOWLEDGED' || marginCall.status === 'RESOLVED'">
+                Acknowledged {{ marginCall.lastModifiedAt ? formatDate(marginCall.lastModifiedAt) : '' }}
+              </p>
+            </div>
+          </div>
+          
+          <div class="timeline-item"
+               [class.completed]="marginCall.status === 'RESOLVED'"
+               [class.current]="marginCall.status === 'ACKNOWLEDGED'">
+            <div class="timeline-marker"></div>
+            <div class="timeline-content">
+              <h4>Resolution</h4>
+              <p *ngIf="marginCall.status !== 'RESOLVED'">Pending resolution</p>
+              <p *ngIf="marginCall.status === 'RESOLVED'">
+                Resolved {{ marginCall.lastModifiedAt ? formatDate(marginCall.lastModifiedAt) : '' }}
+              </p>
+            </div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+</div>
